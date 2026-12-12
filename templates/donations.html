@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Food Donations</title>
+    <link rel="stylesheet"
+          href="/static/style.css">
+</head>
+
+<body>
+
+<h1>Food Donations</h1>
+
+<a href="/dashboard">Back to Dashboard</a>
+
+<form action="/donate" method="POST">
+
+    <label>Food Name</label>
+    <input type="text" name="food_name" required>
+
+    <label>Quantity in kg</label>
+    <input type="number" name="quantity"
+           min="0.01" step="0.01" required>
+
+    <label>Food Category</label>
+    <select name="category_id">
+        {% for category in categories %}
+        <option value="{{ category.category_id }}">
+            {{ category.category_name }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label>Food Bank</label>
+    <select name="bank_id">
+        {% for bank in banks %}
+        <option value="{{ bank.bank_id }}">
+            {{ bank.bank_name }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label>Expiry Date</label>
+    <input type="date" name="expiry_date" required>
+
+    <button type="submit">Submit Donation</button>
+
+</form>
+
+<table>
+    <tr>
+        <th>Food</th>
+        <th>Quantity</th>
+        <th>Expiry Date</th>
+        <th>Status</th>
+    </tr>
+
+    {% for donation in donations %}
+    <tr>
+        <td>{{ donation.food_name }}</td>
+        <td>{{ donation.quantity_kg }}</td>
+        <td>{{ donation.expiry_date }}</td>
+        <td>{{ donation.status }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Food Inventory</title>
+    <link rel="stylesheet"
+          href="/static/style.css">
+</head>
+
+<body>
+
+<h1>Food Inventory</h1>
+
+<a href="/dashboard">Back to Dashboard</a>
+
+<table>
+    <tr>
+        <th>Inventory ID</th>
+        <th>Food Name</th>
+        <th>Available Quantity</th>
+        <th>Expiry Date</th>
+    </tr>
+
+    {% for item in inventory %}
+    <tr>
+        <td>{{ item.inventory_id }}</td>
+        <td>{{ item.food_name }}</td>
+        <td>{{ item.available_quantity }} kg</td>
+        <td>{{ item.expiry_date }}</td>
+    </tr>
+    {% endfor %}
+
+</table>
+
+</body>
+</html>

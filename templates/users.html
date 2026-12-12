@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Management</title>
+    <link rel="stylesheet"
+          href="/static/style.css">
+</head>
+
+<body>
+
+<h1>User Management</h1>
+
+<a href="/dashboard">Back to Dashboard</a>
+
+<form action="/users/add" method="POST">
+
+    <input type="text" name="full_name"
+           placeholder="Full Name" required>
+
+    <input type="email" name="email"
+           placeholder="Email" required>
+
+    <input type="password" name="password"
+           placeholder="Password" required>
+
+    <select name="role_id">
+        <option value="1">Admin</option>
+        <option value="2">Donor</option>
+        <option value="3">Employee</option>
+        <option value="4">Beneficiary</option>
+    </select>
+
+    <button type="submit">Add User</button>
+
+</form>
+
+<table>
+    <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+    </tr>
+
+    {% for user in users %}
+    <tr>
+        <td>{{ user.user_id }}</td>
+        <td>{{ user.full_name }}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ user.role_name }}</td>
+    </tr>
+    {% endfor %}
+
+</table>
+
+</body>
+</html>

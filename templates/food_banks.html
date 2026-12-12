@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Food Banks</title>
+    <link rel="stylesheet"
+          href="/static/style.css">
+</head>
+
+<body>
+
+<h1>Food Bank Management</h1>
+
+<a href="/dashboard">Back to Dashboard</a>
+
+<form action="/food-banks/add" method="POST">
+
+    <input type="text" name="bank_name"
+           placeholder="Food Bank Name" required>
+
+    <input type="text" name="location"
+           placeholder="Location" required>
+
+    <input type="text" name="phone"
+           placeholder="Phone Number">
+
+    <input type="number" name="capacity_kg"
+           placeholder="Capacity in kg"
+           min="0.01" step="0.01" required>
+
+    <button type="submit">Add Food Bank</button>
+
+</form>
+
+<table>
+    <tr>
+        <th>Name</th>
+        <th>Location</th>
+        <th>Phone</th>
+        <th>Capacity</th>
+    </tr>
+
+    {% for bank in banks %}
+    <tr>
+        <td>{{ bank.bank_name }}</td>
+        <td>{{ bank.location }}</td>
+        <td>{{ bank.phone }}</td>
+        <td>{{ bank.capacity_kg }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>

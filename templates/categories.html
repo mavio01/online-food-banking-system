@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Food Categories</title>
+    <link rel="stylesheet"
+          href="/static/style.css">
+</head>
+
+<body>
+
+<h1>Food Categories</h1>
+
+<a href="/dashboard">Back to Dashboard</a>
+
+<form action="/categories/add" method="POST">
+
+    <input type="text" name="category_name"
+           placeholder="Category Name" required>
+
+    <textarea name="description"
+              placeholder="Description"></textarea>
+
+    <button type="submit">Add Category</button>
+
+</form>
+
+<table>
+    <tr>
+        <th>ID</th>
+        <th>Category</th>
+        <th>Description</th>
+    </tr>
+
+    {% for category in categories %}
+    <tr>
+        <td>{{ category.category_id }}</td>
+        <td>{{ category.category_name }}</td>
+        <td>{{ category.description }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>

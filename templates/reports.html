@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Management Reports</title>
+    <link rel="stylesheet"
+          href="/static/style.css">
+</head>
+
+<body>
+
+<h1>Management Reports</h1>
+
+<a href="/dashboard">Back to Dashboard</a>
+
+<h2>Total Donations by Food Bank</h2>
+
+<table>
+    <tr>
+        <th>Food Bank</th>
+        <th>Total Donations (kg)</th>
+    </tr>
+
+    {% for report in reports %}
+    <tr>
+        <td>{{ report.bank_name }}</td>
+        <td>{{ report.total_donated }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>

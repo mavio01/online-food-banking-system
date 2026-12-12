@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Food Banking Dashboard</title>
+    <link rel="stylesheet"
+          href="/static/style.css">
+</head>
+
+<body>
+
+<h1>FoodBank Connect Dashboard</h1>
+
+<nav>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/users">Users</a>
+    <a href="/food-banks">Food Banks</a>
+    <a href="/categories">Categories</a>
+    <a href="/donations">Donations</a>
+    <a href="/inventory">Inventory</a>
+    <a href="/requests">Food Requests</a>
+    <a href="/distributions">Distributions</a>
+    <a href="/reports">Reports</a>
+</nav>
+
+<h2>Welcome to the Online Food Banking System</h2>
+
+<div class="cards">
+
+    <div class="stat-card">
+        <h3>Total Donations</h3>
+        <p>{{ total_donations }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Available Food</h3>
+        <p>{{ available_food }} kg</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Pending Requests</h3>
+        <p>{{ pending_requests }}</p>
+    </div>
+
+</div>
+
+</body>
+</html>

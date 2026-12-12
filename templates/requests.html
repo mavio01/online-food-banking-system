@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Food Requests</title>
+    <link rel="stylesheet"
+          href="/static/style.css">
+</head>
+
+<body>
+
+<h1>Food Requests</h1>
+
+<a href="/dashboard">Back to Dashboard</a>
+
+<form action="/requests/add" method="POST">
+
+    <label>Select Food Bank</label>
+
+    <select name="bank_id">
+        {% for bank in banks %}
+        <option value="{{ bank.bank_id }}">
+            {{ bank.bank_name }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label>Requested Quantity (kg)</label>
+
+    <input type="number"
+           name="requested_quantity"
+           min="0.01" step="0.01" required>
+
+    <button type="submit">Request Food</button>
+
+</form>
+
+<table>
+    <tr>
+        <th>Request ID</th>
+        <th>Quantity</th>
+        <th>Date</th>
+        <th>Status</th>
+    </tr>
+
+    {% for item in requests %}
+    <tr>
+        <td>{{ item.request_id }}</td>
+        <td>{{ item.requested_quantity }}</td>
+        <td>{{ item.request_date }}</td>
+        <td>{{ item.status }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>
