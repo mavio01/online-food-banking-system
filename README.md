@@ -288,8 +288,8 @@ https://online-food-banking-system.onrender.com
 | Name and Surname | Student Number | Contribution |
 |---|---|---|
 |Oluwatosin V Ogunmola | 20160601 | Database and testing |
-| Member 2 | Pending | Pending |
-| Member 3 | Pending | Pending |
+|Oluwatomisin Isaiah Oyedele | 22204473 | ERD and DDL |
+|Winner Dawodu | 22218556  | Report and Procedures  |
 | Member 4 | Pending | Pending |
 
 ## Project Status
