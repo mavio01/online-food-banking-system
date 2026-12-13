@@ -1,35 +1,859 @@
+﻿
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Food Inventory</title>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Inventory</title>
+
     <link rel="stylesheet"
-          href="/static/style.css">
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .information-box {
+            padding: 18px;
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 25px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .inventory-table {
+            min-width: 1000px;
+        }
+
+        .stock-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .stock-available {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .stock-low {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .stock-empty {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .stock-expired {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .stock-expiring {
+            background: #ffedd5;
+            color: #9a3412;
+        }
+
+        .stock-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 8px;
+            min-width: 100px;
+        }
+
+        .stock-fill {
+            height: 100%;
+            background: #059669;
+            border-radius: 10px;
+        }
+
+        .stock-fill-low {
+            background: #f59e0b;
+        }
+
+        .stock-fill-expired {
+            background: #dc2626;
+        }
+
+        .stock-percentage {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        .empty-message {
+            padding: 30px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .inventory-summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 1100px) {
+
+            .filter-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-<h1>Food Inventory</h1>
 
-<a href="/dashboard">Back to Dashboard</a>
+<!-- ===================================== -->
+<!-- SIDEBAR -->
+<!-- ===================================== -->
 
-<table>
-    <tr>
-        <th>Inventory ID</th>
-        <th>Food Name</th>
-        <th>Available Quantity</th>
-        <th>Expiry Date</th>
-    </tr>
+<nav>
 
-    {% for item in inventory %}
-    <tr>
-        <td>{{ item.inventory_id }}</td>
-        <td>{{ item.food_name }}</td>
-        <td>{{ item.available_quantity }} kg</td>
-        <td>{{ item.expiry_date }}</td>
-    </tr>
-    {% endfor %}
+    <a href="/dashboard">
+        📊 Dashboard
+    </a>
 
-</table>
+    {% if session.get('role') == 'Admin' %}
+
+        <a href="/users">
+            👥 Users
+        </a>
+
+    {% endif %}
+
+    <a href="/food-banks">
+        🏢 Food Banks
+    </a>
+
+    <a href="/categories">
+        🗂️ Food Categories
+    </a>
+
+    <a href="/donations">
+        🎁 Donations
+    </a>
+
+    <a href="/inventory" class="active">
+        📦 Inventory
+    </a>
+
+    <a href="/requests">
+        📋 Food Requests
+    </a>
+
+    <a href="/distributions">
+        🚚 Distributions
+    </a>
+
+    <a href="/reports">
+        📈 Reports
+    </a>
+
+    <form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit">
+            🚪 Sign Out
+        </button>
+
+    </form>
+
+</nav>
+
+
+<!-- ===================================== -->
+<!-- PAGE HEADER -->
+<!-- ===================================== -->
+
+<header class="dashboard-header">
+
+    <h1>Food Inventory Management</h1>
+
+    <button type="button" id="themeToggle">
+        🌙 Dark Mode
+    </button>
+
+</header>
+
+
+<!-- ===================================== -->
+<!-- WELCOME SECTION -->
+<!-- ===================================== -->
+
+<section class="welcome-section">
+
+    <h2>Monitor Food Inventory</h2>
+
+    <p>
+        Track available food, monitor stock levels,
+        manage expiration risks and support efficient
+        food distribution across all food banks.
+    </p>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- INVENTORY STATISTICS -->
+<!-- ===================================== -->
+
+<section class="cards">
+
+    <div class="stat-card">
+
+        <h3>📦 Inventory Records</h3>
+
+        <p>{{ total_items }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⚖️ Available Food</h3>
+
+        <p>{{ total_available }} kg</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>🚚 Distributed Food</h3>
+
+        <p>{{ total_distributed }} kg</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⚠️ Low Stock Items</h3>
+
+        <p>{{ low_stock_count }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⏳ Expiring Soon</h3>
+
+        <p>{{ expiring_count }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>❌ Expired Food</h3>
+
+        <p>{{ expired_count }}</p>
+
+    </div>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- INVENTORY INFORMATION -->
+<!-- ===================================== -->
+
+<div class="information-box">
+
+    <strong>Automatic Inventory Management</strong>
+
+    <p>
+
+        Accepted donations are automatically added
+        to inventory. Available quantities are reduced
+        when food distributions are completed.
+
+        Food expiring within seven days is flagged
+        for attention. Items with less than 10 kg
+        of remaining stock receive a low-stock warning.
+
+        Expired food must not be distributed.
+
+    </p>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- INVENTORY RECORDS -->
+<!-- ===================================== -->
+
+<section class="chart-card">
+
+    <div class="inventory-summary">
+
+        <div>
+
+            <h2>Food Inventory Records</h2>
+
+            <p>
+                Monitor food availability and stock
+                conditions across registered food banks.
+            </p>
+
+        </div>
+
+        <a href="/donations" class="btn">
+
+            + Manage Donations
+
+        </a>
+
+    </div>
+
+
+    <!-- SEARCH AND FILTERS -->
+
+    <div class="filter-grid">
+
+        <input type="search"
+               id="inventorySearch"
+               placeholder="Search food inventory..."
+               aria-label="Search inventory">
+
+
+        <select id="bankFilter"
+                aria-label="Filter by food bank">
+
+            <option value="">
+                All Food Banks
+            </option>
+
+            {% for bank in banks %}
+
+                <option value="{{ bank.bank_id }}">
+
+                    {{ bank.bank_name }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <select id="categoryFilter"
+                aria-label="Filter by category">
+
+            <option value="">
+                All Categories
+            </option>
+
+            {% for category in categories %}
+
+                <option value="{{ category.category_id }}">
+
+                    {{ category.category_name }}
+
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+
+        <select id="stockFilter"
+                aria-label="Filter by stock status">
+
+            <option value="">
+                All Stock Statuses
+            </option>
+
+            <option value="available">
+                Available
+            </option>
+
+            <option value="low">
+                Low Stock
+            </option>
+
+            <option value="empty">
+                Out of Stock
+            </option>
+
+            <option value="expiring">
+                Expiring Soon
+            </option>
+
+            <option value="expired">
+                Expired
+            </option>
+
+        </select>
+
+    </div>
+
+
+    <p id="recordCount">
+
+        Showing {{ inventory | length }} inventory records
+
+    </p>
+
+
+    <!-- INVENTORY TABLE -->
+
+    <div class="table-container">
+
+        <table class="inventory-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+
+                    <th>Food Name</th>
+
+                    <th>Category</th>
+
+                    <th>Food Bank</th>
+
+                    <th>Original Quantity</th>
+
+                    <th>Distributed</th>
+
+                    <th>Available Stock</th>
+
+                    <th>Expiry Date</th>
+
+                    <th>Status</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in inventory %}
+
+                {% set percentage =
+                    ((item.available_quantity /
+                    item.quantity_kg) * 100) | round(1)
+                    if item.quantity_kg > 0 else 0
+                %}
+
+
+                <tr class="inventory-row"
+
+                    data-bank="{{ item.bank_id }}"
+
+                    data-category="{{ item.category_id }}"
+
+                    data-stock="{{ item.stock_status }}"
+
+                    data-low="{{ 'yes' if item.is_low_stock else 'no' }}"
+
+                    data-expiring="{{ 'yes' if item.is_expiring else 'no' }}">
+
+
+                    <td>
+
+                        #{{ item.inventory_id }}
+
+                    </td>
+
+
+                    <td>
+
+                        <strong>
+                            {{ item.food_name }}
+                        </strong>
+
+                    </td>
+
+
+                    <td>
+
+                        {{ item.category_name }}
+
+                    </td>
+
+
+                    <td>
+
+                        {{ item.bank_name }}
+
+                    </td>
+
+
+                    <td>
+
+                        {{ item.quantity_kg }} kg
+
+                    </td>
+
+
+                    <td>
+
+                        {{ item.distributed_quantity }} kg
+
+                    </td>
+
+
+                    <td>
+
+                        <strong>
+
+                            {{ item.available_quantity }} kg
+
+                        </strong>
+
+
+                        <div class="stock-bar">
+
+                            <div class="stock-fill
+                                {% if item.stock_status == 'expired' %}
+                                    stock-fill-expired
+                                {% elif item.is_low_stock %}
+                                    stock-fill-low
+                                {% endif %}"
+
+                                style="width: {{ percentage }}%;">
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="stock-percentage">
+
+                            {{ percentage }}% remaining
+
+                        </div>
+
+                    </td>
+
+
+                    <td>
+
+                        {{ item.expiry_date }}
+
+                        {% if item.stock_status == 'expired' %}
+
+                            <div style="color: #ef4444;
+                                        font-size: 11px;">
+
+                                Expired
+
+                            </div>
+
+                        {% elif item.is_expiring %}
+
+                            <div style="color: #f59e0b;
+                                        font-size: 11px;">
+
+                                {{ item.days_remaining }}
+                                day(s) remaining
+
+                            </div>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <td>
+
+                        {% if item.stock_status == 'empty' %}
+
+                            <span class="stock-badge stock-empty">
+
+                                Out of Stock
+
+                            </span>
+
+                        {% elif item.stock_status == 'expired' %}
+
+                            <span class="stock-badge stock-expired">
+
+                                Expired
+
+                            </span>
+
+                        {% elif item.is_expiring %}
+
+                            <span class="stock-badge stock-expiring">
+
+                                Expiring Soon
+
+                            </span>
+
+                        {% elif item.is_low_stock %}
+
+                            <span class="stock-badge stock-low">
+
+                                Low Stock
+
+                            </span>
+
+                        {% else %}
+
+                            <span class="stock-badge stock-available">
+
+                                Available
+
+                            </span>
+
+                        {% endif %}
+
+                        {% if item.is_low_stock and item.is_expiring %}
+
+                            <div style="margin-top: 5px;">
+
+                                <span class="stock-badge stock-low">
+
+                                    Low Stock
+
+                                </span>
+
+                            </div>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="9"
+                        class="empty-message">
+
+                        No inventory records available.
+                        Accept a food donation to add stock.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+
+                <tr id="noSearchResults" hidden>
+
+                    <td colspan="9"
+                        class="empty-message">
+
+                        No matching inventory records found.
+
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- FOOTER -->
+<!-- ===================================== -->
+
+<footer>
+
+    FoodBank Connect © 2026 |
+    Online Food Banking Management System
+
+</footer>
+
+
+<!-- ===================================== -->
+<!-- DARK MODE -->
+<!-- ===================================== -->
+
+<script src="{{ url_for('static', filename='script.js') }}">
+</script>
+
+
+<!-- ===================================== -->
+<!-- SEARCH AND FILTER FUNCTIONALITY -->
+<!-- ===================================== -->
+
+<script>
+
+    const inventorySearch =
+        document.getElementById("inventorySearch");
+
+    const bankFilter =
+        document.getElementById("bankFilter");
+
+    const categoryFilter =
+        document.getElementById("categoryFilter");
+
+    const stockFilter =
+        document.getElementById("stockFilter");
+
+    const inventoryRows =
+        document.querySelectorAll(".inventory-row");
+
+    const noSearchResults =
+        document.getElementById("noSearchResults");
+
+    const recordCount =
+        document.getElementById("recordCount");
+
+
+    function filterInventory() {
+
+        const searchValue =
+            inventorySearch.value.trim().toLowerCase();
+
+        const selectedBank =
+            bankFilter.value;
+
+        const selectedCategory =
+            categoryFilter.value;
+
+        const selectedStock =
+            stockFilter.value;
+
+        let visibleRows = 0;
+
+
+        inventoryRows.forEach(function (row) {
+
+            const rowText =
+                row.textContent.toLowerCase();
+
+            const matchesSearch =
+                rowText.includes(searchValue);
+
+            const matchesBank =
+                selectedBank === "" ||
+                row.dataset.bank === selectedBank;
+
+            const matchesCategory =
+                selectedCategory === "" ||
+                row.dataset.category === selectedCategory;
+
+            let matchesStock = true;
+
+            if (selectedStock === "low") {
+
+                matchesStock =
+                    row.dataset.low === "yes";
+
+            } else if (selectedStock === "expiring") {
+
+                matchesStock =
+                    row.dataset.expiring === "yes";
+
+            } else if (selectedStock !== "") {
+
+                matchesStock =
+                    row.dataset.stock === selectedStock;
+
+            }
+
+
+            const visible =
+                matchesSearch &&
+                matchesBank &&
+                matchesCategory &&
+                matchesStock;
+
+            row.style.display =
+                visible ? "" : "none";
+
+            if (visible) {
+
+                visibleRows++;
+
+            }
+
+        });
+
+
+        recordCount.textContent =
+            "Showing " + visibleRows +
+            " of " + inventoryRows.length +
+            " inventory records";
+
+
+        noSearchResults.hidden =
+            visibleRows !== 0 ||
+            inventoryRows.length === 0;
+
+    }
+
+
+    inventorySearch.addEventListener(
+        "input",
+        filterInventory
+    );
+
+    bankFilter.addEventListener(
+        "change",
+        filterInventory
+    );
+
+    categoryFilter.addEventListener(
+        "change",
+        filterInventory
+    );
+
+    stockFilter.addEventListener(
+        "change",
+        filterInventory
+    );
+
+</script>
 
 </body>
+
 </html>
+

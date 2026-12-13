@@ -1,32 +1,1944 @@
+﻿
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Management Reports</title>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Management Reports</title>
+
     <link rel="stylesheet"
-          href="/static/style.css">
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+    <style>
+
+        .report-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .report-toolbar button {
+            width: auto;
+            padding: 10px 18px;
+        }
+
+        .report-navigation {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .report-link {
+            display: block;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            color: var(--text);
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .report-link:hover {
+            border-color: #059669;
+            transform: translateY(-3px);
+        }
+
+        .report-link strong {
+            display: block;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .report-link span {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .report-section {
+            margin-bottom: 30px;
+            scroll-margin-top: 25px;
+        }
+
+        .report-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .report-heading button {
+            width: auto;
+            padding: 8px 14px;
+            font-size: 12px;
+        }
+
+        .report-description {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 12px 0 20px;
+        }
+
+        .report-number {
+            display: inline-block;
+            padding: 5px 10px;
+            background: #059669;
+            color: white;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .report-table {
+            min-width: 650px;
+        }
+
+        .empty-message {
+            padding: 25px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .information-box {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            color: var(--muted);
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .report-charts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .report-chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-approved {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-completed,
+        .status-accepted {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .expiry-warning {
+            background: #ffedd5;
+            color: #9a3412;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .report-date {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .back-to-top {
+            display: inline-block;
+            margin-top: 15px;
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .quantity-highlight {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .report-search {
+            margin-bottom: 15px;
+        }
+
+        .print-only {
+            display: none;
+        }
+
+        @media (max-width: 1100px) {
+
+            .report-navigation {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .report-charts {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .report-navigation {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media print {
+
+            body {
+                padding: 0 !important;
+                margin: 0 !important;
+                background: white !important;
+                color: black !important;
+            }
+
+            nav,
+            button,
+            .report-toolbar,
+            .report-navigation,
+            .back-to-top,
+            .report-search,
+            footer {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            .chart-card,
+            .stat-card,
+            .welcome-section,
+            .information-box {
+                background: white !important;
+                color: black !important;
+                box-shadow: none !important;
+                border: 1px solid #dddddd !important;
+            }
+
+            .report-section {
+                break-inside: auto;
+            }
+
+            .report-heading {
+                break-after: avoid;
+            }
+
+            .report-charts {
+                display: block;
+            }
+
+            .report-chart-container {
+                height: 230px;
+            }
+
+            .table-container {
+                overflow: visible;
+            }
+
+            .report-table {
+                min-width: 0;
+                width: 100%;
+                font-size: 10px;
+            }
+
+            table,
+            th,
+            td {
+                color: black !important;
+                background: white !important;
+                border: 1px solid #dddddd !important;
+            }
+
+            tr {
+                break-inside: avoid;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+        }
+
+    </style>
+
 </head>
 
-<body>
+<body id="top">
 
-<h1>Management Reports</h1>
 
-<a href="/dashboard">Back to Dashboard</a>
+<!-- ===================================== -->
+<!-- SIDEBAR -->
+<!-- ===================================== -->
 
-<h2>Total Donations by Food Bank</h2>
+<nav>
 
-<table>
-    <tr>
-        <th>Food Bank</th>
-        <th>Total Donations (kg)</th>
-    </tr>
+    <a href="/dashboard">
+        📊 Dashboard
+    </a>
 
-    {% for report in reports %}
-    <tr>
-        <td>{{ report.bank_name }}</td>
-        <td>{{ report.total_donated }}</td>
-    </tr>
-    {% endfor %}
-</table>
+    {% if session.get('role') == 'Admin' %}
+
+        <a href="/users">
+            👥 Users
+        </a>
+
+    {% endif %}
+
+    <a href="/food-banks">
+        🏢 Food Banks
+    </a>
+
+    <a href="/categories">
+        🗂️ Food Categories
+    </a>
+
+    <a href="/donations">
+        🎁 Donations
+    </a>
+
+    <a href="/inventory">
+        📦 Inventory
+    </a>
+
+    <a href="/requests">
+        📋 Food Requests
+    </a>
+
+    <a href="/distributions">
+        🚚 Distributions
+    </a>
+
+    <a href="/reports" class="active">
+        📈 Reports
+    </a>
+
+    <form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit">
+            🚪 Sign Out
+        </button>
+
+    </form>
+
+</nav>
+
+
+<!-- ===================================== -->
+<!-- PAGE HEADER -->
+<!-- ===================================== -->
+
+<header class="dashboard-header">
+
+    <h1>Management Reports</h1>
+
+    <button type="button" id="themeToggle">
+        🌙 Dark Mode
+    </button>
+
+</header>
+
+
+<!-- ===================================== -->
+<!-- WELCOME SECTION -->
+<!-- ===================================== -->
+
+<section class="welcome-section">
+
+    <h2>FoodBank Analytics and Reports</h2>
+
+    <p>
+
+        Monitor food banking operations through
+        database-driven reports, statistical summaries
+        and management analytics.
+
+    </p>
+
+    <p class="report-date">
+
+        Report generated: {{ generated_date }}
+
+    </p>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- PRINT INFORMATION -->
+<!-- ===================================== -->
+
+<div class="print-only">
+
+    <h2>FoodBank Connect</h2>
+
+    <p>
+        Online Food Banking Management System
+    </p>
+
+    <p>
+        Prepared by: {{ session.get('full_name') }}
+    </p>
+
+    <p>
+        Generated on: {{ generated_date }}
+    </p>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- SUMMARY STATISTICS -->
+<!-- ===================================== -->
+
+<section class="cards">
+
+    <div class="stat-card">
+
+        <h3>🎁 Accepted Donations</h3>
+
+        <p>{{ total_accepted_donations }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⚖️ Total Food Donated</h3>
+
+        <p>{{ total_donated }} kg</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>📦 Available Food</h3>
+
+        <p>{{ total_available }} kg</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>🚚 Food Distributed</h3>
+
+        <p>{{ total_distributed }} kg</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>🤝 Beneficiaries Served</h3>
+
+        <p>{{ beneficiaries_served }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⏳ Expiring Food Items</h3>
+
+        <p>{{ expiring_count }}</p>
+
+    </div>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- REPORT INFORMATION -->
+<!-- ===================================== -->
+
+<div class="information-box">
+
+    <strong>Database Management Analytics</strong>
+
+    <p>
+
+        These reports retrieve information directly
+        from the food banking database using SQL
+        operations such as JOIN, GROUP BY, SUM,
+        COUNT, AVG, subqueries and database functions.
+
+        The reports support operational planning,
+        inventory monitoring and management
+        decision-making.
+
+    </p>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- REPORT TOOLBAR -->
+<!-- ===================================== -->
+
+<div class="report-toolbar">
+
+    <div>
+
+        <h2>Management Report Centre</h2>
+
+        <p class="report-date">
+
+            Seven database management reports
+
+        </p>
+
+    </div>
+
+
+    <div>
+
+        <button type="button"
+                onclick="window.location.reload()">
+
+            🔄 Refresh Reports
+
+        </button>
+
+
+        <button type="button"
+                onclick="printReports()">
+
+            🖨️ Print / Save PDF
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- REPORT NAVIGATION -->
+<!-- ===================================== -->
+
+<div class="report-navigation">
+
+    <a href="#report1" class="report-link">
+
+        <strong>01 — Accepted Donations</strong>
+
+        <span>
+            Review all accepted food donations.
+        </span>
+
+    </a>
+
+
+    <a href="#report2" class="report-link">
+
+        <strong>02 — Food Bank Performance</strong>
+
+        <span>
+            Compare donated quantities by food bank.
+        </span>
+
+    </a>
+
+
+    <a href="#report3" class="report-link">
+
+        <strong>03 — Available Inventory</strong>
+
+        <span>
+            Monitor usable food and available stock.
+        </span>
+
+    </a>
+
+
+    <a href="#report4" class="report-link">
+
+        <strong>04 — Above-Average Donations</strong>
+
+        <span>
+            Identify donations above the average quantity.
+        </span>
+
+    </a>
+
+
+    <a href="#report5" class="report-link">
+
+        <strong>05 — Request Status Analysis</strong>
+
+        <span>
+            Review pending, approved, rejected and
+            completed food requests.
+        </span>
+
+    </a>
+
+
+    <a href="#report6" class="report-link">
+
+        <strong>06 — Expiring Food</strong>
+
+        <span>
+            Identify food expiring within seven days.
+        </span>
+
+    </a>
+
+
+    <a href="#report7" class="report-link">
+
+        <strong>07 — Beneficiary Distribution</strong>
+
+        <span>
+            Monitor food distributed to beneficiaries.
+        </span>
+
+    </a>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- ANALYTICS CHARTS -->
+<!-- ===================================== -->
+
+<div class="report-charts">
+
+    <section class="chart-card">
+
+        <h2>Donations by Food Bank</h2>
+
+        <p class="report-description">
+
+            Total accepted food donations in kilograms.
+
+        </p>
+
+        <div class="report-chart-container">
+
+            <canvas id="bankReportChart"></canvas>
+
+        </div>
+
+    </section>
+
+
+    <section class="chart-card">
+
+        <h2>Food Request Status</h2>
+
+        <p class="report-description">
+
+            Distribution of food requests by status.
+
+        </p>
+
+        <div class="report-chart-container">
+
+            <canvas id="requestReportChart"></canvas>
+
+        </div>
+
+    </section>
+
+
+    <section class="chart-card">
+
+        <h2>Food Distributed to Beneficiaries</h2>
+
+        <p class="report-description">
+
+            Total food assistance received by each
+            beneficiary in kilograms.
+
+        </p>
+
+        <div class="report-chart-container">
+
+            <canvas id="beneficiaryReportChart"></canvas>
+
+        </div>
+
+    </section>
+
+
+    <section class="chart-card">
+
+        <h2>Food Inventory Overview</h2>
+
+        <p class="report-description">
+
+            Comparison of accepted, distributed and
+            currently usable food quantities.
+
+        </p>
+
+        <div class="report-chart-container">
+
+            <canvas id="inventoryReportChart"></canvas>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- REPORT 1: ACCEPTED DONATIONS -->
+<!-- ===================================== -->
+
+<section class="chart-card report-section" id="report1">
+
+    <span class="report-number">Report 01</span>
+
+    <div class="report-heading">
+
+        <h2>Accepted Food Donations</h2>
+
+        <button type="button"
+                onclick="exportTable('table1', 'accepted_donations')">
+
+            ⬇ Export CSV
+
+        </button>
+
+    </div>
+
+
+    <p class="report-description">
+
+        Displays accepted food donations together
+        with donor, category and food bank information.
+
+    </p>
+
+
+    <input type="search"
+           class="report-search"
+           placeholder="Search accepted donations..."
+           aria-label="Search accepted donations"
+           oninput="searchReport(this, 'table1')">
+
+
+    <div class="table-container">
+
+        <table class="report-table" id="table1">
+
+            <thead>
+
+                <tr>
+
+                    <th>Donation ID</th>
+                    <th>Donor</th>
+                    <th>Food Name</th>
+                    <th>Category</th>
+                    <th>Food Bank</th>
+                    <th>Quantity (kg)</th>
+                    <th>Donation Date</th>
+                    <th>Expiry Date</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in accepted_donations %}
+
+                <tr>
+
+                    <td>#{{ item.donation_id }}</td>
+
+                    <td>{{ item.donor_name }}</td>
+
+                    <td>{{ item.food_name }}</td>
+
+                    <td>{{ item.category_name }}</td>
+
+                    <td>{{ item.bank_name }}</td>
+
+                    <td>{{ item.quantity_kg }}</td>
+
+                    <td>{{ item.donation_date }}</td>
+
+                    <td>{{ item.expiry_date }}</td>
+
+                </tr>
+
+                {% else %}
+
+                <tr class="empty-row">
+
+                    <td colspan="8" class="empty-message">
+
+                        No accepted donations found.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <a href="#top" class="back-to-top">
+
+        ↑ Back to Top
+
+    </a>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- REPORT 2: DONATIONS BY FOOD BANK -->
+<!-- ===================================== -->
+
+<section class="chart-card report-section" id="report2">
+
+    <span class="report-number">Report 02</span>
+
+    <div class="report-heading">
+
+        <h2>Total Donations by Food Bank</h2>
+
+        <button type="button"
+                onclick="exportTable('table2', 'food_bank_donations')">
+
+            ⬇ Export CSV
+
+        </button>
+
+    </div>
+
+
+    <p class="report-description">
+
+        Groups accepted donations by food bank
+        and calculates total donated quantities.
+
+    </p>
+
+
+    <div class="table-container">
+
+        <table class="report-table" id="table2">
+
+            <thead>
+
+                <tr>
+
+                    <th>Food Bank</th>
+                    <th>Location</th>
+                    <th>Accepted Donations</th>
+                    <th>Total Donated (kg)</th>
+                    <th>Storage Capacity (kg)</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in bank_reports %}
+
+                <tr>
+
+                    <td>{{ item.bank_name }}</td>
+
+                    <td>{{ item.location }}</td>
+
+                    <td>{{ item.donation_count }}</td>
+
+                    <td class="quantity-highlight">
+
+                        {{ item.total_donated }}
+
+                    </td>
+
+                    <td>{{ item.capacity_kg }}</td>
+
+                </tr>
+
+                {% else %}
+
+                <tr class="empty-row">
+
+                    <td colspan="5" class="empty-message">
+
+                        No food bank records available.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <a href="#top" class="back-to-top">
+
+        ↑ Back to Top
+
+    </a>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- REPORT 3: AVAILABLE INVENTORY -->
+<!-- ===================================== -->
+
+<section class="chart-card report-section" id="report3">
+
+    <span class="report-number">Report 03</span>
+
+    <div class="report-heading">
+
+        <h2>Available Food Inventory</h2>
+
+        <button type="button"
+                onclick="exportTable('table3', 'available_inventory')">
+
+            ⬇ Export CSV
+
+        </button>
+
+    </div>
+
+
+    <p class="report-description">
+
+        Displays accepted, unexpired food inventory
+        with remaining quantities greater than zero.
+
+    </p>
+
+
+    <input type="search"
+           class="report-search"
+           placeholder="Search available inventory..."
+           aria-label="Search available inventory"
+           oninput="searchReport(this, 'table3')">
+
+
+    <div class="table-container">
+
+        <table class="report-table" id="table3">
+
+            <thead>
+
+                <tr>
+
+                    <th>Inventory ID</th>
+                    <th>Food Name</th>
+                    <th>Category</th>
+                    <th>Food Bank</th>
+                    <th>Available Quantity (kg)</th>
+                    <th>Expiry Date</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in inventory_reports %}
+
+                <tr>
+
+                    <td>#{{ item.inventory_id }}</td>
+
+                    <td>{{ item.food_name }}</td>
+
+                    <td>{{ item.category_name }}</td>
+
+                    <td>{{ item.bank_name }}</td>
+
+                    <td class="quantity-highlight">
+
+                        {{ item.available_quantity }}
+
+                    </td>
+
+                    <td>{{ item.expiry_date }}</td>
+
+                </tr>
+
+                {% else %}
+
+                <tr class="empty-row">
+
+                    <td colspan="6" class="empty-message">
+
+                        No usable inventory available.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <a href="#top" class="back-to-top">
+
+        ↑ Back to Top
+
+    </a>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- REPORT 4: ABOVE-AVERAGE DONATIONS -->
+<!-- ===================================== -->
+
+<section class="chart-card report-section" id="report4">
+
+    <span class="report-number">Report 04</span>
+
+    <div class="report-heading">
+
+        <h2>Above-Average Food Donations</h2>
+
+        <button type="button"
+                onclick="exportTable('table4', 'above_average_donations')">
+
+            ⬇ Export CSV
+
+        </button>
+
+    </div>
+
+
+    <p class="report-description">
+
+        Uses a SQL subquery and the AVG function
+        to identify accepted donations exceeding
+        the average accepted donation quantity.
+
+    </p>
+
+
+    <div class="information-box">
+
+        Average accepted donation quantity:
+
+        <strong class="quantity-highlight">
+
+            {{ average_donation }} kg
+
+        </strong>
+
+    </div>
+
+
+    <div class="table-container">
+
+        <table class="report-table" id="table4">
+
+            <thead>
+
+                <tr>
+
+                    <th>Donation ID</th>
+                    <th>Donor</th>
+                    <th>Food Name</th>
+                    <th>Food Bank</th>
+                    <th>Quantity (kg)</th>
+                    <th>Above Average By (kg)</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in above_average_donations %}
+
+                <tr>
+
+                    <td>#{{ item.donation_id }}</td>
+
+                    <td>{{ item.donor_name }}</td>
+
+                    <td>{{ item.food_name }}</td>
+
+                    <td>{{ item.bank_name }}</td>
+
+                    <td>{{ item.quantity_kg }}</td>
+
+                    <td class="quantity-highlight">
+
+                        +{{ item.above_average_by }}
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr class="empty-row">
+
+                    <td colspan="6" class="empty-message">
+
+                        No above-average donations found.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <a href="#top" class="back-to-top">
+
+        ↑ Back to Top
+
+    </a>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- REPORT 5: REQUEST STATUS -->
+<!-- ===================================== -->
+
+<section class="chart-card report-section" id="report5">
+
+    <span class="report-number">Report 05</span>
+
+    <div class="report-heading">
+
+        <h2>Food Requests by Status</h2>
+
+        <button type="button"
+                onclick="exportTable('table5', 'request_status_analysis')">
+
+            ⬇ Export CSV
+
+        </button>
+
+    </div>
+
+
+    <p class="report-description">
+
+        Groups food requests by their current
+        status and calculates the number and
+        total requested quantity for each group.
+
+    </p>
+
+
+    <div class="table-container">
+
+        <table class="report-table" id="table5">
+
+            <thead>
+
+                <tr>
+
+                    <th>Request Status</th>
+                    <th>Number of Requests</th>
+                    <th>Total Requested (kg)</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in request_reports %}
+
+                <tr>
+
+                    <td>
+
+                        <span class="status-badge
+                              status-{{ item.status | lower }}">
+
+                            {{ item.status }}
+
+                        </span>
+
+                    </td>
+
+                    <td>{{ item.request_count }}</td>
+
+                    <td>{{ item.total_requested }}</td>
+
+                </tr>
+
+                {% else %}
+
+                <tr class="empty-row">
+
+                    <td colspan="3" class="empty-message">
+
+                        No food requests available.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <a href="#top" class="back-to-top">
+
+        ↑ Back to Top
+
+    </a>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- REPORT 6: EXPIRING FOOD -->
+<!-- ===================================== -->
+
+<section class="chart-card report-section" id="report6">
+
+    <span class="report-number">Report 06</span>
+
+    <div class="report-heading">
+
+        <h2>Food Approaching Expiry</h2>
+
+        <button type="button"
+                onclick="exportTable('table6', 'expiring_food')">
+
+            ⬇ Export CSV
+
+        </button>
+
+    </div>
+
+
+    <p class="report-description">
+
+        Identifies accepted food inventory expiring
+        within seven days to support timely
+        distribution and reduce food waste.
+
+    </p>
+
+
+    <div class="table-container">
+
+        <table class="report-table" id="table6">
+
+            <thead>
+
+                <tr>
+
+                    <th>Food Name</th>
+                    <th>Food Bank</th>
+                    <th>Available Quantity (kg)</th>
+                    <th>Expiry Date</th>
+                    <th>Days Remaining</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in expiring_reports %}
+
+                <tr>
+
+                    <td>{{ item.food_name }}</td>
+
+                    <td>{{ item.bank_name }}</td>
+
+                    <td>{{ item.available_quantity }}</td>
+
+                    <td>{{ item.expiry_date }}</td>
+
+                    <td>
+
+                        <span class="expiry-warning">
+
+                            {{ item.days_remaining }} day(s)
+
+                        </span>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr class="empty-row">
+
+                    <td colspan="5" class="empty-message">
+
+                        No available food is approaching expiry.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <a href="#top" class="back-to-top">
+
+        ↑ Back to Top
+
+    </a>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- REPORT 7: BENEFICIARY DISTRIBUTIONS -->
+<!-- ===================================== -->
+
+<section class="chart-card report-section" id="report7">
+
+    <span class="report-number">Report 07</span>
+
+    <div class="report-heading">
+
+        <h2>Food Distributed to Beneficiaries</h2>
+
+        <button type="button"
+                onclick="exportTable('table7', 'beneficiary_distributions')">
+
+            ⬇ Export CSV
+
+        </button>
+
+    </div>
+
+
+    <p class="report-description">
+
+        Calculates the total food received by
+        each beneficiary using related food
+        request and distribution records.
+
+    </p>
+
+
+    <input type="search"
+           class="report-search"
+           placeholder="Search beneficiaries..."
+           aria-label="Search beneficiaries"
+           oninput="searchReport(this, 'table7')">
+
+
+    <div class="table-container">
+
+        <table class="report-table" id="table7">
+
+            <thead>
+
+                <tr>
+
+                    <th>Beneficiary ID</th>
+                    <th>Beneficiary Name</th>
+                    <th>Distribution Transactions</th>
+                    <th>Total Food Received (kg)</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in beneficiary_reports %}
+
+                <tr>
+
+                    <td>#{{ item.beneficiary_id }}</td>
+
+                    <td>{{ item.beneficiary_name }}</td>
+
+                    <td>{{ item.distribution_count }}</td>
+
+                    <td class="quantity-highlight">
+
+                        {{ item.total_received }}
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr class="empty-row">
+
+                    <td colspan="4" class="empty-message">
+
+                        No beneficiary distribution records found.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <a href="#top" class="back-to-top">
+
+        ↑ Back to Top
+
+    </a>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- FOOTER -->
+<!-- ===================================== -->
+
+<footer>
+
+    FoodBank Connect © 2026 |
+    Online Food Banking Management System
+
+</footer>
+
+
+<!-- ===================================== -->
+<!-- CHART DATA -->
+<!-- ===================================== -->
+
+<script>
+
+    const bankLabels =
+        {{ bank_labels | tojson }};
+
+    const bankValues =
+        {{ bank_values | tojson }};
+
+    const requestLabels =
+        {{ request_labels | tojson }};
+
+    const requestValues =
+        {{ request_values | tojson }};
+
+    const beneficiaryLabels =
+        {{ beneficiary_labels | tojson }};
+
+    const beneficiaryValues =
+        {{ beneficiary_values | tojson }};
+
+    const inventoryLabels =
+        {{ inventory_labels | tojson }};
+
+    const inventoryValues =
+        {{ inventory_values | tojson }};
+
+
+    const chartTextColor =
+        getComputedStyle(document.documentElement)
+        .getPropertyValue("--text").trim() || "#334155";
+
+
+    function barOptions() {
+
+        return {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            plugins: {
+
+                legend: {
+                    display: false
+                }
+
+            },
+
+            scales: {
+
+                x: {
+
+                    ticks: {
+                        color: chartTextColor
+                    },
+
+                    grid: {
+                        display: false
+                    }
+
+                },
+
+                y: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+                        color: chartTextColor
+                    },
+
+                    grid: {
+                        color: "rgba(148,163,184,0.2)"
+                    }
+
+                }
+
+            }
+
+        };
+
+    }
+
+
+    if (typeof Chart !== "undefined") {
+
+
+        // FOOD BANK CHART
+
+        new Chart(
+
+            document.getElementById("bankReportChart"),
+
+            {
+
+                type: "bar",
+
+                data: {
+
+                    labels: bankLabels,
+
+                    datasets: [{
+
+                        label: "Accepted Food (kg)",
+
+                        data: bankValues,
+
+                        backgroundColor: "#059669",
+
+                        borderRadius: 6
+
+                    }]
+
+                },
+
+                options: barOptions()
+
+            }
+
+        );
+
+
+        // REQUEST STATUS CHART
+
+        const statusColors = {
+
+            "Pending": "#f59e0b",
+
+            "Approved": "#2563eb",
+
+            "Rejected": "#dc2626",
+
+            "Completed": "#059669"
+
+        };
+
+
+        new Chart(
+
+            document.getElementById("requestReportChart"),
+
+            {
+
+                type: "doughnut",
+
+                data: {
+
+                    labels: requestLabels,
+
+                    datasets: [{
+
+                        data: requestValues,
+
+                        backgroundColor:
+                            requestLabels.map(function (status) {
+
+                                return statusColors[status]
+                                    || "#64748b";
+
+                            }),
+
+                        borderWidth: 2
+
+                    }]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+
+                            position: "bottom",
+
+                            labels: {
+                                color: chartTextColor
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        );
+
+
+        // BENEFICIARY CHART
+
+        new Chart(
+
+            document.getElementById("beneficiaryReportChart"),
+
+            {
+
+                type: "bar",
+
+                data: {
+
+                    labels: beneficiaryLabels,
+
+                    datasets: [{
+
+                        label: "Food Received (kg)",
+
+                        data: beneficiaryValues,
+
+                        backgroundColor: "#2563eb",
+
+                        borderRadius: 6
+
+                    }]
+
+                },
+
+                options: barOptions()
+
+            }
+
+        );
+
+
+        // INVENTORY CHART
+
+        new Chart(
+
+            document.getElementById("inventoryReportChart"),
+
+            {
+
+                type: "bar",
+
+                data: {
+
+                    labels: inventoryLabels,
+
+                    datasets: [{
+
+                        label: "Quantity (kg)",
+
+                        data: inventoryValues,
+
+                        backgroundColor: [
+
+                            "#059669",
+
+                            "#2563eb",
+
+                            "#f59e0b"
+
+                        ],
+
+                        borderRadius: 6
+
+                    }]
+
+                },
+
+                options: barOptions()
+
+            }
+
+        );
+
+    }
+
+</script>
+
+
+<!-- ===================================== -->
+<!-- DARK MODE -->
+<!-- ===================================== -->
+
+<script src="{{ url_for('static', filename='script.js') }}">
+</script>
+
+
+<!-- ===================================== -->
+<!-- REPORT SEARCH -->
+<!-- ===================================== -->
+
+<script>
+
+    function searchReport(input, tableId) {
+
+        const searchValue =
+            input.value.trim().toLowerCase();
+
+        const rows =
+            document.querySelectorAll(
+                "#" + tableId + " tbody tr:not(.empty-row)"
+            );
+
+
+        rows.forEach(function (row) {
+
+            const text =
+                row.textContent.toLowerCase();
+
+            row.style.display =
+                text.includes(searchValue) ? "" : "none";
+
+        });
+
+    }
+
+</script>
+
+
+<!-- ===================================== -->
+<!-- CSV EXPORT -->
+<!-- ===================================== -->
+
+<script>
+
+    function escapeCSV(value) {
+
+        let text = String(value).trim();
+
+
+        // Protect spreadsheet applications from
+        // interpreting user-provided text as formulas.
+
+        if (/^[=+\-@\t\r\n]/.test(text)) {
+
+            text = "'" + text;
+
+        }
+
+
+        return '"' +
+            text.replace(/"/g, '""') +
+            '"';
+
+    }
+
+
+    function exportTable(tableId, filename) {
+
+        const table =
+            document.getElementById(tableId);
+
+        const rows =
+            table.querySelectorAll("tr");
+
+        const csvRows = [];
+
+
+        rows.forEach(function (row) {
+
+            if (row.classList.contains("empty-row") ||
+                row.style.display === "none") {
+
+                return;
+
+            }
+
+
+            const cells =
+                row.querySelectorAll("th, td");
+
+            const values =
+                Array.from(cells).map(function (cell) {
+
+                    return escapeCSV(cell.textContent);
+
+                });
+
+
+            csvRows.push(values.join(","));
+
+        });
+
+
+        const csvContent =
+            "\uFEFF" + csvRows.join("\r\n");
+
+
+        const blob =
+            new Blob(
+
+                [csvContent],
+
+                { type: "text/csv;charset=utf-8;" }
+
+            );
+
+
+        const url =
+            URL.createObjectURL(blob);
+
+        const link =
+            document.createElement("a");
+
+
+        link.href = url;
+
+        link.download = filename + ".csv";
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+
+        setTimeout(function () {
+
+            URL.revokeObjectURL(url);
+
+        }, 1000);
+
+    }
+
+</script>
+
+
+<!-- ===================================== -->
+<!-- PRINT REPORTS -->
+<!-- ===================================== -->
+
+<script>
+
+    function printReports() {
+
+        window.print();
+
+    }
+
+</script>
 
 </body>
+
 </html>
+

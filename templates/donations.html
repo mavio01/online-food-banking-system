@@ -1,68 +1,907 @@
+﻿
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Food Donations</title>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Donations</title>
+
     <link rel="stylesheet"
-          href="/static/style.css">
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            gap: 25px;
+            align-items: start;
+        }
+
+        .management-grid form {
+            max-width: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .action-buttons button,
+        .action-buttons .btn {
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 15px;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px;
+            color: var(--muted);
+        }
+
+        .information-box {
+            padding: 15px;
+            border: 1px solid var(--border);
+            background: var(--background);
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .donation-table {
+            min-width: 950px;
+        }
+
+        .donation-table td {
+            vertical-align: middle;
+        }
+
+        .action-buttons .btn-reject {
+            background: #dc2626;
+        }
+
+        .action-buttons .btn-reject:hover {
+            background: #b91c1c;
+        }
+
+        .action-buttons .btn-accept {
+            background: #059669;
+        }
+
+        .expired-label {
+            color: #ef4444;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 1400px) {
+
+            .management-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-<h1>Food Donations</h1>
+{% set is_staff = session.get('role') in ['Admin', 'Employee'] %}
 
-<a href="/dashboard">Back to Dashboard</a>
 
-<form action="/donate" method="POST">
+<!-- SIDEBAR -->
 
-    <label>Food Name</label>
-    <input type="text" name="food_name" required>
+<nav>
 
-    <label>Quantity in kg</label>
-    <input type="number" name="quantity"
-           min="0.01" step="0.01" required>
+    <a href="/dashboard">
+        📊 Dashboard
+    </a>
 
-    <label>Food Category</label>
-    <select name="category_id">
-        {% for category in categories %}
-        <option value="{{ category.category_id }}">
-            {{ category.category_name }}
-        </option>
-        {% endfor %}
-    </select>
+    {% if session.get('role') == 'Admin' %}
 
-    <label>Food Bank</label>
-    <select name="bank_id">
-        {% for bank in banks %}
-        <option value="{{ bank.bank_id }}">
-            {{ bank.bank_name }}
-        </option>
-        {% endfor %}
-    </select>
+        <a href="/users">
+            👥 Users
+        </a>
 
-    <label>Expiry Date</label>
-    <input type="date" name="expiry_date" required>
+    {% endif %}
 
-    <button type="submit">Submit Donation</button>
 
-</form>
+    {% if is_staff %}
 
-<table>
-    <tr>
-        <th>Food</th>
-        <th>Quantity</th>
-        <th>Expiry Date</th>
-        <th>Status</th>
-    </tr>
+        <a href="/food-banks">
+            🏢 Food Banks
+        </a>
 
-    {% for donation in donations %}
-    <tr>
-        <td>{{ donation.food_name }}</td>
-        <td>{{ donation.quantity_kg }}</td>
-        <td>{{ donation.expiry_date }}</td>
-        <td>{{ donation.status }}</td>
-    </tr>
+        <a href="/categories">
+            🗂️ Food Categories
+        </a>
+
+    {% endif %}
+
+
+    <a href="/donations" class="active">
+        🎁 Donations
+    </a>
+
+
+    {% if is_staff %}
+
+        <a href="/inventory">
+            📦 Inventory
+        </a>
+
+        <a href="/requests">
+            📋 Food Requests
+        </a>
+
+        <a href="/distributions">
+            🚚 Distributions
+        </a>
+
+        <a href="/reports">
+            📈 Reports
+        </a>
+
+    {% endif %}
+
+
+    <form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit">
+            🚪 Sign Out
+        </button>
+
+    </form>
+
+</nav>
+
+
+<!-- PAGE HEADER -->
+
+<header class="dashboard-header">
+
+    <h1>Food Donations Management</h1>
+
+    <button type="button" id="themeToggle">
+        🌙 Dark Mode
+    </button>
+
+</header>
+
+
+<!-- WELCOME SECTION -->
+
+<section class="welcome-section">
+
+    {% if is_staff %}
+
+        <h2>Manage Food Donations</h2>
+
+        <p>
+            Register, review and manage food donations
+            across all registered food banks.
+        </p>
+
+    {% else %}
+
+        <h2>Make a Difference</h2>
+
+        <p>
+            Donate food, reduce waste and support
+            people in need. Every donation matters.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- SUCCESS AND ERROR MESSAGES -->
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+
+    {% for message_type, message in messages %}
+
+        <div class="message-{{ message_type }}"
+             role="alert">
+
+            {{ message }}
+
+        </div>
+
     {% endfor %}
-</table>
+
+{% endwith %}
+
+
+<!-- STATISTICS -->
+
+<section class="cards">
+
+    <div class="stat-card">
+
+        <h3>🎁 Total Donations</h3>
+
+        <p>{{ donations | length }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⚖️ Total Donated Quantity</h3>
+
+        <p>
+            {{ donations | sum(attribute='quantity_kg') }}
+            kg
+        </p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⏳ Pending Donations</h3>
+
+        <p>
+            {{ donations
+               | selectattr('status', 'equalto', 'Pending')
+               | list
+               | length }}
+        </p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>✅ Accepted Donations</h3>
+
+        <p>
+            {{ donations
+               | selectattr('status', 'equalto', 'Accepted')
+               | list
+               | length }}
+        </p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>❌ Rejected Donations</h3>
+
+        <p>
+            {{ donations
+               | selectattr('status', 'equalto', 'Rejected')
+               | list
+               | length }}
+        </p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>📦 Accepted Food Quantity</h3>
+
+        <p>
+            {{ donations
+               | selectattr('status', 'equalto', 'Accepted')
+               | sum(attribute='quantity_kg') }}
+            kg
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- DONATION MANAGEMENT -->
+
+<div class="management-grid">
+
+
+    <!-- DONATION FORM -->
+
+    <section class="chart-card">
+
+        {% if edit_donation %}
+
+            <h2>Edit Donation</h2>
+
+        {% else %}
+
+            <h2>Register New Donation</h2>
+
+        {% endif %}
+
+
+        <div class="information-box">
+
+            New donations are registered as Pending.
+
+            Once reviewed and accepted by an authorized
+            employee or administrator, the food is
+            automatically added to inventory.
+
+        </div>
+
+
+        <form method="POST"
+              action="{{ url_for('edit_donation', donation_id=edit_donation.donation_id) if edit_donation else url_for('add_donation') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+
+            {% if is_staff %}
+
+                <label for="donor_id">
+                    Select Donor
+                </label>
+
+                <select id="donor_id"
+                        name="donor_id"
+                        required>
+
+                    <option value="">
+                        Select a donor
+                    </option>
+
+                    {% for donor in donors %}
+
+                        <option value="{{ donor.user_id }}"
+                            {% if edit_donation and edit_donation.donor_id == donor.user_id %}
+                                selected
+                            {% endif %}>
+
+                            {{ donor.full_name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            {% endif %}
+
+
+            <label for="food_name">
+                Food Name
+            </label>
+
+            <input type="text"
+                   id="food_name"
+                   name="food_name"
+                   placeholder="e.g. Rice, Apples, Bread"
+                   value="{{ edit_donation.food_name if edit_donation else '' }}"
+                   required>
+
+
+            <label for="quantity_kg">
+                Quantity (kg)
+            </label>
+
+            <input type="number"
+                   id="quantity_kg"
+                   name="quantity_kg"
+                   min="0.01"
+                   step="0.01"
+                   placeholder="Enter quantity"
+                   value="{{ edit_donation.quantity_kg if edit_donation else '' }}"
+                   required>
+
+
+            <label for="category_id">
+                Food Category
+            </label>
+
+            <select id="category_id"
+                    name="category_id"
+                    required>
+
+                <option value="">
+                    Select food category
+                </option>
+
+                {% for category in categories %}
+
+                    <option value="{{ category.category_id }}"
+                        {% if edit_donation and edit_donation.category_id == category.category_id %}
+                            selected
+                        {% endif %}>
+
+                        {{ category.category_name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <label for="bank_id">
+                Food Bank
+            </label>
+
+            <select id="bank_id"
+                    name="bank_id"
+                    required>
+
+                <option value="">
+                    Select food bank
+                </option>
+
+                {% for bank in banks %}
+
+                    <option value="{{ bank.bank_id }}"
+                        {% if edit_donation and edit_donation.bank_id == bank.bank_id %}
+                            selected
+                        {% endif %}>
+
+                        {{ bank.bank_name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <label for="expiry_date">
+                Expiry Date
+            </label>
+
+            <input type="date"
+                   id="expiry_date"
+                   name="expiry_date"
+                   min="{{ today }}"
+                   value="{{ edit_donation.expiry_date if edit_donation else '' }}"
+                   required>
+
+
+            {% if edit_donation %}
+
+                <button type="submit">
+                    Save Changes
+                </button>
+
+                <a href="{{ url_for('donations') }}"
+                   class="btn">
+
+                    Cancel
+
+                </a>
+
+            {% else %}
+
+                <button type="submit">
+                    + Submit Donation
+                </button>
+
+            {% endif %}
+
+        </form>
+
+    </section>
+
+
+    <!-- DONATION RECORDS -->
+
+    <section class="chart-card">
+
+        {% if is_staff %}
+
+            <h2>All Food Donations</h2>
+
+        {% else %}
+
+            <h2>My Food Donations</h2>
+
+        {% endif %}
+
+        <p>
+            View, search and track food donation records.
+        </p>
+
+
+        <!-- SEARCH AND FILTER -->
+
+        <div class="filter-grid">
+
+            <input type="search"
+                   id="donationSearch"
+                   placeholder="Search donations..."
+                   aria-label="Search donations">
+
+
+            <select id="statusFilter"
+                    aria-label="Filter by donation status">
+
+                <option value="">
+                    All Statuses
+                </option>
+
+                <option value="Pending">
+                    Pending
+                </option>
+
+                <option value="Accepted">
+                    Accepted
+                </option>
+
+                <option value="Rejected">
+                    Rejected
+                </option>
+
+            </select>
+
+        </div>
+
+
+        <!-- DONATIONS TABLE -->
+
+        <div class="table-container">
+
+            <table class="donation-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+
+                        {% if is_staff %}
+                            <th>Donor</th>
+                        {% endif %}
+
+                        <th>Food Name</th>
+
+                        <th>Category</th>
+
+                        <th>Food Bank</th>
+
+                        <th>Quantity</th>
+
+                        <th>Donation Date</th>
+
+                        <th>Expiry Date</th>
+
+                        <th>Status</th>
+
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for donation in donations %}
+
+                    <tr class="donation-row"
+                        data-status="{{ donation.status }}">
+
+                        <td>
+                            {{ donation.donation_id }}
+                        </td>
+
+
+                        {% if is_staff %}
+
+                            <td>
+                                {{ donation.donor_name }}
+                            </td>
+
+                        {% endif %}
+
+
+                        <td>
+                            {{ donation.food_name }}
+                        </td>
+
+                        <td>
+                            {{ donation.category_name }}
+                        </td>
+
+                        <td>
+                            {{ donation.bank_name }}
+                        </td>
+
+                        <td>
+                            {{ donation.quantity_kg }} kg
+                        </td>
+
+                        <td>
+                            {{ donation.donation_date }}
+                        </td>
+
+                        <td>
+
+                            {{ donation.expiry_date }}
+
+                            {% if donation.expiry_date < today %}
+
+                                <div class="expired-label">
+                                    Expired
+                                </div>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+
+                            <span class="status status-{{ donation.status | lower }}">
+
+                                {{ donation.status }}
+
+                            </span>
+
+                        </td>
+
+
+                        <td>
+
+                            <div class="action-buttons">
+
+                                {% if donation.status == 'Pending' %}
+
+
+                                    <!-- EDIT DONATION -->
+
+                                    <a href="{{ url_for('edit_donation', donation_id=donation.donation_id) }}"
+                                       class="btn btn-edit">
+
+                                        Edit
+
+                                    </a>
+
+
+                                    <!-- DELETE DONATION -->
+
+                                    <form method="POST"
+                                          action="{{ url_for('delete_donation', donation_id=donation.donation_id) }}"
+                                          onsubmit="return confirm('Delete this pending donation?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                        <button type="submit"
+                                                class="btn-delete">
+
+                                            Delete
+
+                                        </button>
+
+                                    </form>
+
+
+                                    {% if is_staff %}
+
+
+                                        <!-- ACCEPT DONATION -->
+
+                                        <form method="POST"
+                                              action="{{ url_for('update_donation_status', donation_id=donation.donation_id) }}"
+                                              onsubmit="return confirm('Accept this donation and add the food to inventory?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                            <input type="hidden"
+                                                   name="status"
+                                                   value="Accepted">
+
+                                            <button type="submit"
+                                                    class="btn-accept"
+                                                    {% if donation.expiry_date < today %}
+                                                        disabled
+                                                        title="Expired food cannot be accepted"
+                                                    {% endif %}>
+
+                                                Accept
+
+                                            </button>
+
+                                        </form>
+
+
+                                        <!-- REJECT DONATION -->
+
+                                        <form method="POST"
+                                              action="{{ url_for('update_donation_status', donation_id=donation.donation_id) }}"
+                                              onsubmit="return confirm('Reject this food donation?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                            <input type="hidden"
+                                                   name="status"
+                                                   value="Rejected">
+
+                                            <button type="submit"
+                                                    class="btn-reject">
+
+                                                Reject
+
+                                            </button>
+
+                                        </form>
+
+                                    {% endif %}
+
+
+                                {% else %}
+
+                                    <span style="color: var(--muted); font-size: 12px;">
+
+                                        🔒 Finalized
+
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="{{ 10 if is_staff else 9 }}"
+                            class="empty-message">
+
+                            No food donations registered.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+
+                    <tr id="noSearchResults" hidden>
+
+                        <td colspan="{{ 10 if is_staff else 9 }}"
+                            class="empty-message">
+
+                            No matching donations found.
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- FOOTER -->
+
+<footer>
+
+    FoodBank Connect © 2026 |
+    Online Food Banking Management System
+
+</footer>
+
+
+<!-- DARK MODE SCRIPT -->
+
+<script src="{{ url_for('static', filename='script.js') }}">
+</script>
+
+
+<!-- SEARCH AND STATUS FILTER -->
+
+<script>
+
+    const donationSearch =
+        document.getElementById("donationSearch");
+
+    const statusFilter =
+        document.getElementById("statusFilter");
+
+    const donationRows =
+        document.querySelectorAll(".donation-row");
+
+    const noSearchResults =
+        document.getElementById("noSearchResults");
+
+
+    function filterDonations() {
+
+        const searchValue =
+            donationSearch.value.trim().toLowerCase();
+
+        const selectedStatus =
+            statusFilter.value;
+
+        let visibleRows = 0;
+
+
+        donationRows.forEach(function (row) {
+
+            const rowText =
+                row.textContent.toLowerCase();
+
+            const rowStatus =
+                row.dataset.status;
+
+            const matchesSearch =
+                rowText.includes(searchValue);
+
+            const matchesStatus =
+                selectedStatus === "" ||
+                rowStatus === selectedStatus;
+
+            const visible =
+                matchesSearch && matchesStatus;
+
+            row.style.display =
+                visible ? "" : "none";
+
+            if (visible) {
+
+                visibleRows++;
+
+            }
+
+        });
+
+
+        noSearchResults.hidden =
+            visibleRows !== 0 ||
+            donationRows.length === 0;
+
+    }
+
+
+    donationSearch.addEventListener(
+        "input",
+        filterDonations
+    );
+
+    statusFilter.addEventListener(
+        "change",
+        filterDonations
+    );
+
+</script>
 
 </body>
+
 </html>
+

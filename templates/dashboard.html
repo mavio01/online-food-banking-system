@@ -1,47 +1,930 @@
+﻿
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Food Banking Dashboard</title>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Analytics</title>
+
     <link rel="stylesheet"
-          href="/static/style.css">
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+    <style>
+
+        /* User profile */
+
+        .sidebar-profile {
+            margin-top: auto;
+            padding: 20px 5px 5px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .profile-details {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .profile-avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #059669;
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .profile-name {
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-role {
+            color: #a7f3d0;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        /* Logout button */
+
+        body:not(.login-page) .logout-form {
+            padding: 0;
+            margin: 0;
+            border: none;
+            background: transparent;
+            box-shadow: none;
+            width: 100%;
+        }
+
+        body:not(.login-page) .logout-button {
+            width: 100%;
+            padding: 12px;
+            background: rgba(239, 68, 68, 0.15);
+            color: #fecaca;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 9px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        body:not(.login-page) .logout-button:hover {
+            background: #dc2626;
+            color: white;
+        }
+
+        /* Welcome section */
+
+        .welcome-section {
+            margin: 25px 0;
+        }
+
+        .welcome-section h2 {
+            margin-bottom: 10px;
+        }
+
+        .account-role {
+            display: inline-block;
+            padding: 6px 13px;
+            border-radius: 20px;
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .welcome-description {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        @media (max-width: 850px) {
+
+            .sidebar-profile {
+                width: 100%;
+                margin-top: 15px;
+            }
+
+            .profile-details {
+                margin-bottom: 12px;
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-<h1>FoodBank Connect Dashboard</h1>
+<!-- =========================================
+     DASHBOARD HEADER
+========================================= -->
+
+<div class="dashboard-header">
+
+    <h1>Overview & Analytics</h1>
+
+    <button id="themeToggle" type="button">
+        🌙 Dark Mode
+    </button>
+
+</div>
+
+
+<!-- =========================================
+     ROLE-BASED SIDEBAR NAVIGATION
+========================================= -->
+
+{% set role = session.get("role", "") %}
 
 <nav>
-    <a href="/dashboard">Dashboard</a>
-    <a href="/users">Users</a>
-    <a href="/food-banks">Food Banks</a>
-    <a href="/categories">Categories</a>
-    <a href="/donations">Donations</a>
-    <a href="/inventory">Inventory</a>
-    <a href="/requests">Food Requests</a>
-    <a href="/distributions">Distributions</a>
-    <a href="/reports">Reports</a>
+
+    <a href="{{ url_for('dashboard') }}" class="active">
+        🏠 Dashboard
+    </a>
+
+    {% if role == "Admin" %}
+
+    <a href="{{ url_for('users') }}">
+        👥 Users
+    </a>
+
+    {% endif %}
+
+
+    {% if role in ["Admin", "Employee"] %}
+
+    <a href="{{ url_for('food_banks') }}">
+        🏢 Food Banks
+    </a>
+
+    <a href="{{ url_for('categories') }}">
+        📂 Categories
+    </a>
+
+    {% endif %}
+
+
+    {% if role in ["Admin", "Employee", "Donor"] %}
+
+    <a href="{{ url_for('donations') }}">
+        🎁 Donations
+    </a>
+
+    {% endif %}
+
+
+    {% if role in ["Admin", "Employee"] %}
+
+    <a href="{{ url_for('inventory') }}">
+        📦 Inventory
+    </a>
+
+    {% endif %}
+
+
+    {% if role in ["Admin", "Employee", "Beneficiary"] %}
+
+    <a href="{{ url_for('requests') }}">
+        📝 Food Requests
+    </a>
+
+    {% endif %}
+
+
+    {% if role in ["Admin", "Employee"] %}
+
+    <a href="{{ url_for('distributions') }}">
+        🚚 Distributions
+    </a>
+
+    <a href="{{ url_for('reports') }}">
+        📊 Reports
+    </a>
+
+    {% endif %}
+
+
+    <!-- User profile -->
+
+    <div class="sidebar-profile">
+
+        <div class="profile-details">
+
+            <div class="profile-avatar">
+
+                {{ (session.get("full_name") or "U")[0] | upper }}
+
+            </div>
+
+            <div>
+
+                <div class="profile-name">
+
+                    {{ session.get("full_name", "User") }}
+
+                </div>
+
+                <div class="profile-role">
+
+                    {{ role }}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Logout -->
+
+        <form action="{{ url_for('logout') }}"
+              method="POST"
+              class="logout-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <button type="submit" class="logout-button">
+
+                ↪ Sign Out
+
+            </button>
+
+        </form>
+
+    </div>
+
 </nav>
 
-<h2>Welcome to the Online Food Banking System</h2>
+
+<!-- =========================================
+     PERSONALIZED WELCOME SECTION
+========================================= -->
+
+<div class="welcome-section">
+
+    <h2>
+
+        Welcome, {{ session.get("full_name", "User") }} 👋
+
+    </h2>
+
+    <span class="account-role">
+
+        {{ role }} Account
+
+    </span>
+
+
+    {% if role == "Admin" %}
+
+    <p class="welcome-description">
+
+        Manage the food banking system, users, donations,
+        inventory and community impact.
+
+    </p>
+
+    {% elif role == "Employee" %}
+
+    <p class="welcome-description">
+
+        Manage food donations, inventory, requests
+        and food distributions.
+
+    </p>
+
+    {% elif role == "Donor" %}
+
+    <p class="welcome-description">
+
+        Thank you for supporting our community.
+        Donate food and help reduce food waste.
+
+    </p>
+
+    {% elif role == "Beneficiary" %}
+
+    <p class="welcome-description">
+
+        Request food assistance and monitor community
+        food availability.
+
+    </p>
+
+    {% endif %}
+
+</div>
+
+
+<!-- =========================================
+     DASHBOARD STATISTICS
+========================================= -->
 
 <div class="cards">
 
     <div class="stat-card">
+
+        <h3>Total Users</h3>
+
+        <p>{{ total_users }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>Total Food Banks</h3>
+
+        <p>{{ total_banks }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
         <h3>Total Donations</h3>
+
         <p>{{ total_donations }}</p>
+
     </div>
 
+
     <div class="stat-card">
+
         <h3>Available Food</h3>
-        <p>{{ available_food }} kg</p>
+
+        <p>{{ total_inventory }} kg</p>
+
     </div>
 
+
     <div class="stat-card">
-        <h3>Pending Requests</h3>
-        <p>{{ pending_requests }}</p>
+
+        <h3>Total Food Requests</h3>
+
+        <p>{{ total_requests }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>Total Distributions</h3>
+
+        <p>{{ total_distributions }}</p>
+
     </div>
 
 </div>
 
+
+<!-- =========================================
+     ANALYTICS FILTERS
+========================================= -->
+
+<h2>Performance Analytics</h2>
+
+<div class="chart-card">
+
+    <h3>🎛️ Donation Analytics Filters</h3>
+
+    <p style="color: var(--muted); font-size: 14px;">
+
+        Filter accepted donations by food bank and date range.
+
+    </p>
+
+
+    <form method="GET"
+          action="{{ url_for('dashboard') }}"
+          style="max-width: none;
+                 padding: 0;
+                 margin: 0;
+                 border: none;
+                 box-shadow: none;
+                 background: transparent;">
+
+
+        <div style="display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+                    gap: 20px;">
+
+
+            <!-- Food bank filter -->
+
+            <div>
+
+                <label for="bank_id">Food Bank</label>
+
+                <select name="bank_id" id="bank_id">
+
+                    <option value="">All Food Banks</option>
+
+                    {% for bank in bank_options %}
+
+                    <option value="{{ bank[0] }}"
+
+                        {% if selected_bank == bank[0] %}
+                            selected
+                        {% endif %}>
+
+                        {{ bank[1] }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+
+            <!-- Start date -->
+
+            <div>
+
+                <label for="start_date">Start Date</label>
+
+                <input type="date"
+                       name="start_date"
+                       id="start_date"
+                       value="{{ start_date }}">
+
+            </div>
+
+
+            <!-- End date -->
+
+            <div>
+
+                <label for="end_date">End Date</label>
+
+                <input type="date"
+                       name="end_date"
+                       id="end_date"
+                       value="{{ end_date }}">
+
+            </div>
+
+        </div>
+
+
+        <!-- Filter error -->
+
+        <p id="filterError"
+           role="alert"
+           style="color: #ef4444;
+                  font-size: 13px;">
+
+        </p>
+
+
+        <!-- Filter buttons -->
+
+        <div style="display: flex;
+                    flex-wrap: wrap;
+                    gap: 12px;
+                    margin-top: 15px;">
+
+            <button type="submit">
+
+                🔍 Apply Filters
+
+            </button>
+
+
+            <a href="{{ url_for('dashboard') }}"
+               style="padding: 13px 23px;
+                      border: 1px solid var(--border);
+                      border-radius: 9px;
+                      text-decoration: none;
+                      color: var(--text);
+                      font-size: 14px;
+                      font-weight: 600;">
+
+                ↻ Reset Filters
+
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- =========================================
+     ANALYTICS CHARTS
+========================================= -->
+
+<div class="analytics-grid">
+
+
+    <!-- Donations chart -->
+
+    <div class="chart-card">
+
+        <h3>Donations by Food Bank</h3>
+
+        <p style="color: var(--muted); font-size: 13px;">
+
+            Accepted donations matching selected filters
+
+        </p>
+
+        <div class="chart-container">
+
+            <canvas id="donationChart"></canvas>
+
+        </div>
+
+    </div>
+
+
+    <!-- Food request chart -->
+
+    <div class="chart-card">
+
+        <h3>Food Request Status</h3>
+
+        <p style="color: var(--muted); font-size: 13px;">
+
+            Overall request status
+
+        </p>
+
+        <div class="chart-container">
+
+            <canvas id="requestChart"></canvas>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Inventory chart -->
+
+<div class="chart-card">
+
+    <h3>Available Food Inventory</h3>
+
+    <p style="color: var(--muted); font-size: 13px;">
+
+        Overall available food quantities
+
+    </p>
+
+    <div class="chart-container">
+
+        <canvas id="inventoryChart"></canvas>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     JAVASCRIPT
+========================================= -->
+
+<script>
+
+    // =====================================
+    // DATE FILTER VALIDATION
+    // =====================================
+
+    const startDate = document.getElementById("start_date");
+
+    const endDate = document.getElementById("end_date");
+
+    const filterError = document.getElementById("filterError");
+
+
+    function validateDates() {
+
+        if (
+            startDate.value &&
+            endDate.value &&
+            startDate.value > endDate.value
+        ) {
+
+            filterError.textContent =
+                "End date cannot be earlier than start date.";
+
+            endDate.setCustomValidity(
+                "Please select a valid end date."
+            );
+
+        } else {
+
+            filterError.textContent = "";
+
+            endDate.setCustomValidity("");
+
+        }
+
+    }
+
+
+    startDate.addEventListener("change", validateDates);
+
+    endDate.addEventListener("change", validateDates);
+
+    validateDates();
+
+
+    // =====================================
+    // CHART SETTINGS
+    // =====================================
+
+    Chart.defaults.font.family = "Inter, Arial, sans-serif";
+
+    Chart.defaults.color = "#71847c";
+
+
+    // =====================================
+    // DONATIONS CHART
+    // =====================================
+
+    new Chart(document.getElementById("donationChart"), {
+
+        type: "bar",
+
+        data: {
+
+            labels: {{ bank_labels | tojson }},
+
+            datasets: [{
+
+                label: "Accepted Donations (kg)",
+
+                data: {{ bank_values | tojson }},
+
+                backgroundColor: "#059669",
+
+                hoverBackgroundColor: "#064e3b",
+
+                borderRadius: 9,
+
+                borderSkipped: false,
+
+                maxBarThickness: 65
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            animation: {
+
+                duration: 1500
+
+            },
+
+            plugins: {
+
+                legend: {
+
+                    display: false
+
+                }
+
+            },
+
+            scales: {
+
+                y: {
+
+                    beginAtZero: true,
+
+                    grid: {
+
+                        color: "#e3ebe7"
+
+                    }
+
+                },
+
+                x: {
+
+                    grid: {
+
+                        display: false
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+
+    // =====================================
+    // FOOD REQUEST STATUS CHART
+    // =====================================
+
+    const requestLabels = {{ request_labels | tojson }};
+
+
+    const statusColors = {
+
+        "Completed": "#059669",
+
+        "Pending": "#f59e0b",
+
+        "Approved": "#3b82f6",
+
+        "Rejected": "#ef4444"
+
+    };
+
+
+    new Chart(document.getElementById("requestChart"), {
+
+        type: "doughnut",
+
+        data: {
+
+            labels: requestLabels,
+
+            datasets: [{
+
+                data: {{ request_values | tojson }},
+
+                backgroundColor: requestLabels.map(
+
+                    status => statusColors[status] || "#94a3b8"
+
+                ),
+
+                borderWidth: 4,
+
+                borderColor: "#ffffff",
+
+                hoverOffset: 12
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            cutout: "72%",
+
+            animation: {
+
+                duration: 1500
+
+            },
+
+            plugins: {
+
+                legend: {
+
+                    position: "bottom"
+
+                }
+
+            }
+
+        }
+
+    });
+
+
+    // =====================================
+    // INVENTORY CHART
+    // =====================================
+
+    new Chart(document.getElementById("inventoryChart"), {
+
+        type: "bar",
+
+        data: {
+
+            labels: {{ inventory_labels | tojson }},
+
+            datasets: [{
+
+                label: "Available Quantity (kg)",
+
+                data: {{ inventory_values | tojson }},
+
+                backgroundColor: "#34d399",
+
+                hoverBackgroundColor: "#047857",
+
+                borderRadius: 8,
+
+                borderSkipped: false,
+
+                maxBarThickness: 35
+
+            }]
+
+        },
+
+        options: {
+
+            indexAxis: "y",
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            animation: {
+
+                duration: 1500
+
+            },
+
+            plugins: {
+
+                legend: {
+
+                    display: false
+
+                }
+
+            },
+
+            scales: {
+
+                x: {
+
+                    beginAtZero: true,
+
+                    grid: {
+
+                        color: "#e3ebe7"
+
+                    }
+
+                },
+
+                y: {
+
+                    grid: {
+
+                        display: false
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+</script>
+
+
+<!-- =========================================
+     FOOTER
+========================================= -->
+
+<footer style="margin-top: 35px;
+               color: var(--muted);
+               font-size: 12px;">
+
+    FoodBank Connect &copy; 2026 |
+    Online Food Banking Management System
+
+</footer>
+
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
 </body>
+
 </html>
+

@@ -1,56 +1,1185 @@
+﻿
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Food Requests</title>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Food Requests</title>
+
     <link rel="stylesheet"
-          href="/static/style.css">
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 25px;
+            align-items: start;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .requests-table {
+            min-width: 850px;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .action-buttons form {
+            display: inline;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+            border: none;
+        }
+
+        .action-buttons button,
+        .action-buttons a {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            width: auto;
+            color: white;
+        }
+
+        .edit-button {
+            background: #2563eb;
+        }
+
+        .delete-button {
+            background: #dc2626;
+        }
+
+        .approve-button {
+            background: #059669;
+        }
+
+        .reject-button {
+            background: #ea580c;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-approved {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-completed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .information-box {
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--background);
+            color: var(--muted);
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .message-success {
+            padding: 15px;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .message-error {
+            padding: 15px;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 8px;
+            min-width: 90px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #059669;
+            border-radius: 10px;
+        }
+
+        .progress-label {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 30px;
+            color: var(--muted);
+        }
+
+        .cancel-button {
+            display: inline-block;
+            margin-top: 15px;
+            color: var(--muted);
+            text-decoration: none;
+        }
+
+        .request-help {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+            margin: 15px 0;
+        }
+
+        .locked-label {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 1200px) {
+
+            .management-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media (max-width: 700px) {
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-<h1>Food Requests</h1>
+{% set staff = session.get('role') in ['Admin', 'Employee'] %}
 
-<a href="/dashboard">Back to Dashboard</a>
 
-<form action="/requests/add" method="POST">
+<!-- ===================================== -->
+<!-- SIDEBAR -->
+<!-- ===================================== -->
 
-    <label>Select Food Bank</label>
+<nav>
 
-    <select name="bank_id">
-        {% for bank in banks %}
-        <option value="{{ bank.bank_id }}">
-            {{ bank.bank_name }}
-        </option>
-        {% endfor %}
-    </select>
+    <a href="/dashboard">
+        📊 Dashboard
+    </a>
 
-    <label>Requested Quantity (kg)</label>
+    {% if staff %}
 
-    <input type="number"
-           name="requested_quantity"
-           min="0.01" step="0.01" required>
+        {% if session.get('role') == 'Admin' %}
 
-    <button type="submit">Request Food</button>
+            <a href="/users">
+                👥 Users
+            </a>
 
-</form>
+        {% endif %}
 
-<table>
-    <tr>
-        <th>Request ID</th>
-        <th>Quantity</th>
-        <th>Date</th>
-        <th>Status</th>
-    </tr>
+        <a href="/food-banks">
+            🏢 Food Banks
+        </a>
 
-    {% for item in requests %}
-    <tr>
-        <td>{{ item.request_id }}</td>
-        <td>{{ item.requested_quantity }}</td>
-        <td>{{ item.request_date }}</td>
-        <td>{{ item.status }}</td>
-    </tr>
+        <a href="/categories">
+            🗂️ Food Categories
+        </a>
+
+        <a href="/donations">
+            🎁 Donations
+        </a>
+
+        <a href="/inventory">
+            📦 Inventory
+        </a>
+
+    {% endif %}
+
+    <a href="/requests" class="active">
+        📋 Food Requests
+    </a>
+
+    {% if staff %}
+
+        <a href="/distributions">
+            🚚 Distributions
+        </a>
+
+        <a href="/reports">
+            📈 Reports
+        </a>
+
+    {% endif %}
+
+    <form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit">
+            🚪 Sign Out
+        </button>
+
+    </form>
+
+</nav>
+
+
+<!-- ===================================== -->
+<!-- PAGE HEADER -->
+<!-- ===================================== -->
+
+<header class="dashboard-header">
+
+    <h1>Food Requests Management</h1>
+
+    <button type="button" id="themeToggle">
+        🌙 Dark Mode
+    </button>
+
+</header>
+
+
+<!-- ===================================== -->
+<!-- WELCOME SECTION -->
+<!-- ===================================== -->
+
+<section class="welcome-section">
+
+    {% if staff %}
+
+        <h2>Manage Beneficiary Food Requests</h2>
+
+        <p>
+            Review food requests, approve eligible
+            requests and monitor distribution progress
+            across registered food banks.
+        </p>
+
+    {% else %}
+
+        <h2>Request Food Assistance</h2>
+
+        <p>
+            Welcome, {{ session.get('full_name') }}.
+            Submit a food request and track its
+            approval and distribution progress.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- FLASH MESSAGES -->
+<!-- ===================================== -->
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+
+    {% for message_type, message in messages %}
+
+        <div class="message-{{ message_type }}"
+             role="status">
+
+            {{ message }}
+
+        </div>
+
     {% endfor %}
-</table>
+
+{% endwith %}
+
+
+<!-- ===================================== -->
+<!-- REQUEST STATISTICS -->
+<!-- ===================================== -->
+
+<section class="cards">
+
+    <div class="stat-card">
+
+        <h3>📋 Total Requests</h3>
+
+        <p>{{ requests | length }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⏳ Pending Requests</h3>
+
+        <p>
+            {{ requests |
+               selectattr('status', 'equalto', 'Pending') |
+               list | length }}
+        </p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>👍 Approved Requests</h3>
+
+        <p>
+            {{ requests |
+               selectattr('status', 'equalto', 'Approved') |
+               list | length }}
+        </p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>❌ Rejected Requests</h3>
+
+        <p>
+            {{ requests |
+               selectattr('status', 'equalto', 'Rejected') |
+               list | length }}
+        </p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>✅ Completed Requests</h3>
+
+        <p>
+            {{ requests |
+               selectattr('status', 'equalto', 'Completed') |
+               list | length }}
+        </p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⚖️ Total Food Requested</h3>
+
+        <p>
+            {{ requests |
+               sum(attribute='requested_quantity') }} kg
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- REQUEST INFORMATION -->
+<!-- ===================================== -->
+
+<div class="information-box">
+
+    <strong>How Food Requests Work</strong>
+
+    <p>
+        New food requests are submitted as Pending.
+        An administrator or employee reviews the
+        request and approves or rejects it.
+        Approved requests can receive food through
+        the distribution system.
+
+        A request becomes Completed automatically
+        when its full requested quantity has been
+        distributed.
+    </p>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- MANAGEMENT SECTION -->
+<!-- ===================================== -->
+
+<div class="management-grid">
+
+
+    <!-- REQUEST FORM -->
+
+    <section class="chart-card">
+
+        {% if edit_request %}
+
+            <h2>✏️ Edit Food Request</h2>
+
+            <p class="request-help">
+                Update the selected pending food request.
+            </p>
+
+        {% else %}
+
+            <h2>➕ New Food Request</h2>
+
+            <p class="request-help">
+                Complete the form below to submit
+                a new food assistance request.
+            </p>
+
+        {% endif %}
+
+
+        <form action="{{ url_for('edit_request',
+                      request_id=edit_request.request_id)
+                      if edit_request
+                      else url_for('add_request') }}"
+
+              method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+
+            <!-- BENEFICIARY SELECTION -->
+
+            {% if staff %}
+
+                <label for="beneficiary_id">
+
+                    Select Beneficiary *
+
+                </label>
+
+                <select name="beneficiary_id"
+                        id="beneficiary_id"
+                        required>
+
+                    <option value="">
+                        Choose a beneficiary
+                    </option>
+
+                    {% for beneficiary in beneficiaries %}
+
+                        <option
+                            value="{{ beneficiary.user_id }}"
+
+                            {% if edit_request and
+                                  edit_request.beneficiary_id ==
+                                  beneficiary.user_id %}
+                                selected
+                            {% endif %}>
+
+                            {{ beneficiary.full_name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            {% else %}
+
+                <label>Beneficiary</label>
+
+                <input type="text"
+                       value="{{ session.get('full_name') }}"
+                       readonly>
+
+            {% endif %}
+
+
+            <!-- FOOD BANK -->
+
+            <label for="bank_id">
+
+                Select Food Bank *
+
+            </label>
+
+            <select name="bank_id"
+                    id="bank_id"
+                    required>
+
+                <option value="">
+                    Choose a food bank
+                </option>
+
+                {% for bank in banks %}
+
+                    <option value="{{ bank.bank_id }}"
+
+                        {% if edit_request and
+                              edit_request.bank_id ==
+                              bank.bank_id %}
+                            selected
+                        {% endif %}>
+
+                        {{ bank.bank_name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <!-- REQUESTED QUANTITY -->
+
+            <label for="requested_quantity">
+
+                Requested Quantity (kg) *
+
+            </label>
+
+            <input type="number"
+
+                   name="requested_quantity"
+
+                   id="requested_quantity"
+
+                   min="0.01"
+
+                   step="0.01"
+
+                   placeholder="Enter quantity in kg"
+
+                   value="{{ edit_request.requested_quantity
+                            if edit_request else '' }}"
+
+                   required>
+
+
+            <p class="request-help">
+
+                Enter the amount of food required
+                in kilograms. All new requests
+                require approval before distribution.
+
+            </p>
+
+
+            <button type="submit">
+
+                {% if edit_request %}
+
+                    💾 Update Request
+
+                {% else %}
+
+                    📋 Submit Food Request
+
+                {% endif %}
+
+            </button>
+
+
+            {% if edit_request %}
+
+                <a href="{{ url_for('requests') }}"
+                   class="cancel-button">
+
+                    Cancel Editing
+
+                </a>
+
+            {% endif %}
+
+        </form>
+
+    </section>
+
+
+    <!-- ===================================== -->
+    <!-- REQUEST RECORDS -->
+    <!-- ===================================== -->
+
+    <section class="chart-card">
+
+        {% if staff %}
+
+            <h2>All Food Requests</h2>
+
+        {% else %}
+
+            <h2>My Food Requests</h2>
+
+        {% endif %}
+
+        <p>
+            Search, filter and monitor food requests.
+        </p>
+
+
+        <!-- SEARCH AND FILTERS -->
+
+        <div class="filter-grid">
+
+            <input type="search"
+
+                   id="requestSearch"
+
+                   placeholder="Search requests..."
+
+                   aria-label="Search food requests">
+
+
+            <select id="bankFilter"
+                    aria-label="Filter by food bank">
+
+                <option value="">
+                    All Food Banks
+                </option>
+
+                {% for bank in banks %}
+
+                    <option value="{{ bank.bank_id }}">
+
+                        {{ bank.bank_name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <select id="statusFilter"
+                    aria-label="Filter by status">
+
+                <option value="">
+                    All Statuses
+                </option>
+
+                <option value="Pending">
+                    Pending
+                </option>
+
+                <option value="Approved">
+                    Approved
+                </option>
+
+                <option value="Rejected">
+                    Rejected
+                </option>
+
+                <option value="Completed">
+                    Completed
+                </option>
+
+            </select>
+
+        </div>
+
+
+        <p id="recordCount">
+
+            Showing {{ requests | length }} food requests
+
+        </p>
+
+
+        <!-- REQUEST TABLE -->
+
+        <div class="table-container">
+
+            <table class="requests-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+
+                        {% if staff %}
+
+                            <th>Beneficiary</th>
+
+                        {% endif %}
+
+                        <th>Food Bank</th>
+
+                        <th>Requested</th>
+
+                        <th>Distributed</th>
+
+                        <th>Remaining</th>
+
+                        <th>Request Date</th>
+
+                        <th>Status</th>
+
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for item in requests %}
+
+                    {% set percentage =
+                        ((item.distributed_quantity /
+                        item.requested_quantity) * 100)
+                        | round(1)
+                        if item.requested_quantity > 0
+                        else 0
+                    %}
+
+                    <tr class="request-row"
+
+                        data-bank="{{ item.bank_id }}"
+
+                        data-status="{{ item.status }}">
+
+
+                        <td>
+
+                            #{{ item.request_id }}
+
+                        </td>
+
+
+                        {% if staff %}
+
+                            <td>
+
+                                {{ item.beneficiary_name }}
+
+                            </td>
+
+                        {% endif %}
+
+
+                        <td>
+
+                            {{ item.bank_name }}
+
+                        </td>
+
+
+                        <td>
+
+                            <strong>
+
+                                {{ item.requested_quantity }} kg
+
+                            </strong>
+
+                        </td>
+
+
+                        <td>
+
+                            {{ item.distributed_quantity }} kg
+
+
+                            <div class="progress-bar">
+
+                                <div class="progress-fill"
+
+                                     style="width: {{ [percentage, 100] | min }}%;">
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="progress-label">
+
+                                {{ percentage }}% fulfilled
+
+                            </div>
+
+                        </td>
+
+
+                        <td>
+
+                            {{ item.remaining_quantity }} kg
+
+                        </td>
+
+
+                        <td>
+
+                            {{ item.request_date }}
+
+                        </td>
+
+
+                        <td>
+
+                            <span class="status-badge
+                                  status-{{ item.status | lower }}">
+
+                                {{ item.status }}
+
+                            </span>
+
+                        </td>
+
+
+                        <!-- ACTIONS -->
+
+                        <td>
+
+                            {% if item.status == 'Pending' %}
+
+                                <div class="action-buttons">
+
+
+                                    <!-- EDIT -->
+
+                                    <a class="edit-button"
+
+                                       href="{{ url_for(
+                                       'edit_request',
+                                       request_id=item.request_id) }}">
+
+                                        Edit
+
+                                    </a>
+
+
+                                    <!-- DELETE -->
+
+                                    <form action="{{ url_for(
+                                          'delete_request',
+                                          request_id=item.request_id) }}"
+
+                                          method="POST"
+
+                                          onsubmit="return confirm('Delete this food request?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                        <button type="submit"
+                                                class="delete-button">
+
+                                            Delete
+
+                                        </button>
+
+                                    </form>
+
+
+                                    {% if staff %}
+
+
+                                        <!-- APPROVE -->
+
+                                        <form action="{{ url_for(
+                                              'update_request_status',
+                                              request_id=item.request_id) }}"
+
+                                              method="POST"
+
+                                              onsubmit="return confirm('Approve this food request?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                            <input type="hidden"
+                                                   name="status"
+                                                   value="Approved">
+
+                                            <button type="submit"
+                                                    class="approve-button">
+
+                                                Approve
+
+                                            </button>
+
+                                        </form>
+
+
+                                        <!-- REJECT -->
+
+                                        <form action="{{ url_for(
+                                              'update_request_status',
+                                              request_id=item.request_id) }}"
+
+                                              method="POST"
+
+                                              onsubmit="return confirm('Reject this food request?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                            <input type="hidden"
+                                                   name="status"
+                                                   value="Rejected">
+
+                                            <button type="submit"
+                                                    class="reject-button">
+
+                                                Reject
+
+                                            </button>
+
+                                        </form>
+
+                                    {% endif %}
+
+                                </div>
+
+
+                            {% elif item.status == 'Approved' %}
+
+                                {% if staff %}
+
+                                    <a href="{{ url_for(
+                                             'distributions',
+                                             request_id=item.request_id) }}"
+
+                                       class="btn">
+
+                                        Distribute Food
+
+                                    </a>
+
+                                {% else %}
+
+                                    <span class="locked-label">
+
+                                        Awaiting Distribution
+
+                                    </span>
+
+                                {% endif %}
+
+
+                            {% elif item.status == 'Completed' %}
+
+                                <span class="locked-label">
+
+                                    ✓ Fully Distributed
+
+                                </span>
+
+
+                            {% else %}
+
+                                <span class="locked-label">
+
+                                    🔒 Finalized
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="{{ 9 if staff else 8 }}"
+                            class="empty-message">
+
+                            No food requests available.
+
+                            Submit a new request to get started.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+
+                    <tr id="noSearchResults" hidden>
+
+                        <td colspan="{{ 9 if staff else 8 }}"
+                            class="empty-message">
+
+                            No matching food requests found.
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- FOOTER -->
+<!-- ===================================== -->
+
+<footer>
+
+    FoodBank Connect © 2026 |
+    Online Food Banking Management System
+
+</footer>
+
+
+<!-- ===================================== -->
+<!-- DARK MODE -->
+<!-- ===================================== -->
+
+<script src="{{ url_for('static', filename='script.js') }}">
+</script>
+
+
+<!-- ===================================== -->
+<!-- SEARCH AND FILTERS -->
+<!-- ===================================== -->
+
+<script>
+
+    const requestSearch =
+        document.getElementById("requestSearch");
+
+    const bankFilter =
+        document.getElementById("bankFilter");
+
+    const statusFilter =
+        document.getElementById("statusFilter");
+
+    const requestRows =
+        document.querySelectorAll(".request-row");
+
+    const noSearchResults =
+        document.getElementById("noSearchResults");
+
+    const recordCount =
+        document.getElementById("recordCount");
+
+
+    function filterRequests() {
+
+        const searchValue =
+            requestSearch.value.trim().toLowerCase();
+
+        const selectedBank =
+            bankFilter.value;
+
+        const selectedStatus =
+            statusFilter.value;
+
+        let visibleRows = 0;
+
+
+        requestRows.forEach(function (row) {
+
+            const rowText =
+                row.textContent.toLowerCase();
+
+            const matchesSearch =
+                rowText.includes(searchValue);
+
+            const matchesBank =
+                selectedBank === "" ||
+                row.dataset.bank === selectedBank;
+
+            const matchesStatus =
+                selectedStatus === "" ||
+                row.dataset.status === selectedStatus;
+
+
+            const visible =
+                matchesSearch &&
+                matchesBank &&
+                matchesStatus;
+
+
+            row.style.display =
+                visible ? "" : "none";
+
+
+            if (visible) {
+
+                visibleRows++;
+
+            }
+
+        });
+
+
+        recordCount.textContent =
+            "Showing " + visibleRows +
+            " of " + requestRows.length +
+            " food requests";
+
+
+        noSearchResults.hidden =
+            visibleRows !== 0 ||
+            requestRows.length === 0;
+
+    }
+
+
+    requestSearch.addEventListener(
+        "input",
+        filterRequests
+    );
+
+    bankFilter.addEventListener(
+        "change",
+        filterRequests
+    );
+
+    statusFilter.addEventListener(
+        "change",
+        filterRequests
+    );
+
+</script>
 
 </body>
+
 </html>
+

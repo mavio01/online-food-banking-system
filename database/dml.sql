@@ -1,4 +1,4 @@
-INSERT INTO roles (role_name)
+﻿INSERT INTO roles (role_name)
 VALUES
 ('Admin'),
 ('Donor'),
@@ -10,22 +10,22 @@ INSERT INTO users
 (role_id, full_name, email, password_hash)
 VALUES
 (1, 'System Administrator', 'admin@example.com',
- crypt('Demo12345', gen_salt('bf'))),
+ crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf', 12))),
 
 (2, 'John Williams', 'john@example.com',
- crypt('Demo12345', gen_salt('bf'))),
+ crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf', 12))),
 
 (3, 'Sarah James', 'sarah@example.com',
- crypt('Demo12345', gen_salt('bf'))),
+ crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf', 12))),
 
 (4, 'Mary David', 'mary@example.com',
- crypt('Demo12345', gen_salt('bf'))),
+ crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf', 12))),
 
 (2, 'Michael Brown', 'michael@example.com',
- crypt('Demo12345', gen_salt('bf'))),
+ crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf', 12))),
 
 (4, 'Grace Wilson', 'grace@example.com',
- crypt('Demo12345', gen_salt('bf')));
+ crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf', 12)));
 
 
 
@@ -98,5 +98,6 @@ WHERE user_id = 2;
 DELETE FROM donations
 WHERE donation_id = 6
 AND status = 'Pending';
+
 
 

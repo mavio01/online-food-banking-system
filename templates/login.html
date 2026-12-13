@@ -1,33 +1,150 @@
+﻿
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Food Banking - Login</title>
-    <link rel="stylesheet"
-          href="/static/style.css">
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Login</title>
+
+ <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}?v=3">
 </head>
 
-<body>
+<body class="login-page">
 
-<div class="login-container">
+<div class="login-wrapper">
 
-    <h1>FoodBank Connect</h1>
-    <p>Online Food Banking System</p>
+    <div class="login-brand">
 
-    <form action="/login" method="POST">
+        <div class="brand-icon">🌱</div>
 
-        <label>Email Address</label>
-        <input type="email"
-               name="email" required>
+        <h1>FoodBank Connect</h1>
 
-        <label>Password</label>
-        <input type="password"
-               name="password" required>
+        <h2>Connecting Food. Changing Lives.</h2>
 
-        <button type="submit">Login</button>
+        <p>
+            A smarter way to manage food donations,
+            reduce waste and support communities.
+        </p>
 
-    </form>
+        <div class="brand-features">
+
+            <p>✓ Efficient Food Distribution</p>
+
+            <p>✓ Real-Time Inventory Management</p>
+
+            <p>✓ Community Support</p>
+
+            <p>✓ Secure Database Management</p>
+
+        </div>
+
+        <div class="brand-footer">
+            FoodBank Connect © 2026
+        </div>
+
+    </div>
+
+    <div class="login-panel">
+
+        <div class="login-container">
+
+            <div class="login-icon">🔐</div>
+
+            <h1>Welcome Back</h1>
+
+            <p>Sign in to access your account.</p>
+
+            {% if error %}
+
+                <div class="login-error" role="alert">
+                    {{ error }}
+                </div>
+
+            {% endif %}
+
+            <form action="/login" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label for="email">Email Address</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="Enter your email address"
+                       autocomplete="username"
+                       value="{{ email | default('') }}"
+                       required>
+
+                <label for="password">Password</label>
+
+                <div class="password-wrapper">
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           required>
+
+                    <button type="button"
+                            id="passwordToggle"
+                            class="password-toggle"
+                            aria-controls="password"
+                            aria-pressed="false">
+
+                        Show
+
+                    </button>
+
+                </div>
+
+                <button type="submit" class="login-button">
+                    Sign In →
+                </button>
+
+            </form>
+
+            <div class="login-security">
+
+                🔒 Secure account access
+
+            </div>
+
+            <div class="login-footer">
+
+                Online Food Banking Management System
+
+            </div>
+
+        </div>
+
+    </div>
 
 </div>
 
+<script>
+
+    const password = document.getElementById("password");
+    const toggle = document.getElementById("passwordToggle");
+
+    toggle.addEventListener("click", function () {
+
+        const hidden = password.type === "password";
+
+        password.type = hidden ? "text" : "password";
+
+        toggle.textContent = hidden ? "Hide" : "Show";
+
+        toggle.setAttribute("aria-pressed", String(hidden));
+
+    });
+
+</script>
+
 </body>
 </html>
+

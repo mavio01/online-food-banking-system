@@ -1,44 +1,465 @@
+﻿
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Food Categories</title>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Food Categories</title>
+
     <link rel="stylesheet"
-          href="/static/style.css">
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            gap: 25px;
+            align-items: start;
+        }
+
+        .management-grid form {
+            max-width: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .action-buttons .btn,
+        .action-buttons button {
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .search-box {
+            margin-bottom: 15px;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: var(--muted);
+            padding: 25px;
+        }
+
+        .category-description {
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 1100px) {
+
+            .management-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-<h1>Food Categories</h1>
+<nav>
 
-<a href="/dashboard">Back to Dashboard</a>
+    <a href="/dashboard">
+        📊 Dashboard
+    </a>
 
-<form action="/categories/add" method="POST">
+    {% if session.get('role') == 'Admin' %}
 
-    <input type="text" name="category_name"
-           placeholder="Category Name" required>
+    <a href="/users">
+        👥 Users
+    </a>
 
-    <textarea name="description"
-              placeholder="Description"></textarea>
+    {% endif %}
 
-    <button type="submit">Add Category</button>
+    <a href="/food-banks">
+        🏢 Food Banks
+    </a>
 
-</form>
+    <a href="/categories" class="active">
+        🗂️ Food Categories
+    </a>
 
-<table>
-    <tr>
-        <th>ID</th>
-        <th>Category</th>
-        <th>Description</th>
-    </tr>
+    <a href="/donations">
+        🎁 Donations
+    </a>
 
-    {% for category in categories %}
-    <tr>
-        <td>{{ category.category_id }}</td>
-        <td>{{ category.category_name }}</td>
-        <td>{{ category.description }}</td>
-    </tr>
+    <a href="/inventory">
+        📦 Inventory
+    </a>
+
+    <a href="/requests">
+        📋 Food Requests
+    </a>
+
+    <a href="/distributions">
+        🚚 Distributions
+    </a>
+
+    <a href="/reports">
+        📈 Reports
+    </a>
+
+    <form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit">
+            🚪 Sign Out
+        </button>
+
+    </form>
+
+</nav>
+
+
+<header class="dashboard-header">
+
+    <h1>Food Categories Management</h1>
+
+    <button type="button" id="themeToggle">
+        🌙 Dark Mode
+    </button>
+
+</header>
+
+
+<section class="welcome-section">
+
+    <h2>Manage Food Categories</h2>
+
+    <p>
+        Organize food donations into categories
+        for efficient inventory management
+        and food distribution.
+    </p>
+
+</section>
+
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+
+    {% for message_type, message in messages %}
+
+        <div class="message-{{ message_type }}"
+             role="alert">
+
+            {{ message }}
+
+        </div>
+
     {% endfor %}
-</table>
+
+{% endwith %}
+
+
+<section class="cards">
+
+    <div class="stat-card">
+
+        <h3>🗂️ Total Categories</h3>
+
+        <p>{{ categories | length }}</p>
+
+    </div>
+
+    <div class="stat-card">
+
+        <h3>🎁 Categorized Donations</h3>
+
+        <p>
+            {{ categories | sum(attribute='donation_count') }}
+        </p>
+
+    </div>
+
+    <div class="stat-card">
+
+        <h3>📦 Categories In Use</h3>
+
+        <p>
+            {{ categories
+               | selectattr('donation_count', 'gt', 0)
+               | list
+               | length }}
+        </p>
+
+    </div>
+
+</section>
+
+
+<div class="management-grid">
+
+    <section class="chart-card">
+
+        {% if edit_category %}
+
+            <h2>Edit Food Category</h2>
+
+        {% else %}
+
+            <h2>Add New Category</h2>
+
+        {% endif %}
+
+
+        <form method="POST"
+              action="{{ url_for('edit_category', category_id=edit_category.category_id) if edit_category else url_for('add_category') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <label for="category_name">
+                Category Name
+            </label>
+
+            <input type="text"
+                   id="category_name"
+                   name="category_name"
+                   placeholder="Enter category name"
+                   value="{{ edit_category.category_name if edit_category else '' }}"
+                   required>
+
+
+            <label for="description">
+                Description
+            </label>
+
+            <textarea id="description"
+                      name="description"
+                      placeholder="Enter category description"
+                      rows="5">{{ (edit_category.description or '') if edit_category else '' }}</textarea>
+
+
+            {% if edit_category %}
+
+                <button type="submit">
+                    Save Changes
+                </button>
+
+                <a href="{{ url_for('categories') }}"
+                   class="btn">
+
+                    Cancel
+
+                </a>
+
+            {% else %}
+
+                <button type="submit">
+                    + Add Category
+                </button>
+
+            {% endif %}
+
+        </form>
+
+    </section>
+
+
+    <section class="chart-card">
+
+        <h2>Registered Food Categories</h2>
+
+        <p>
+            View, search and manage all food categories.
+        </p>
+
+        <input type="search"
+               id="categorySearch"
+               class="search-box"
+               placeholder="Search categories..."
+               aria-label="Search food categories">
+
+
+        <div class="table-container">
+
+            <table id="categoriesTable">
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+
+                        <th>Category</th>
+
+                        <th>Description</th>
+
+                        <th>Donations</th>
+
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for category in categories %}
+
+                    <tr class="category-row">
+
+                        <td>
+                            {{ category.category_id }}
+                        </td>
+
+                        <td>
+                            {{ category.category_name }}
+                        </td>
+
+                        <td class="category-description">
+
+                            {{ category.description or 'No description' }}
+
+                        </td>
+
+                        <td>
+
+                            {{ category.donation_count }}
+
+                        </td>
+
+                        <td>
+
+                            <div class="action-buttons">
+
+                                <a href="{{ url_for('edit_category', category_id=category.category_id) }}"
+                                   class="btn btn-edit">
+
+                                    Edit
+
+                                </a>
+
+
+                                <form method="POST"
+                                      action="{{ url_for('delete_category', category_id=category.category_id) }}"
+                                      onsubmit="return confirm('Are you sure you want to delete this category?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <button type="submit"
+                                            class="btn-delete"
+                                            {% if category.donation_count > 0 %}
+                                            disabled
+                                            title="This category has associated donations"
+                                            {% endif %}>
+
+                                        Delete
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="5"
+                            class="empty-message">
+
+                            No food categories registered.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                    <tr id="noSearchResults"
+                        hidden>
+
+                        <td colspan="5"
+                            class="empty-message">
+
+                            No matching categories found.
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<footer>
+
+    FoodBank Connect © 2026 |
+    Online Food Banking Management System
+
+</footer>
+
+
+<script src="{{ url_for('static', filename='script.js') }}">
+</script>
+
+
+<script>
+
+    const searchInput =
+        document.getElementById("categorySearch");
+
+    const categoryRows =
+        document.querySelectorAll(".category-row");
+
+    const noSearchResults =
+        document.getElementById("noSearchResults");
+
+
+    searchInput.addEventListener("input", function () {
+
+        const searchValue =
+            searchInput.value.trim().toLowerCase();
+
+        let visibleRows = 0;
+
+        categoryRows.forEach(function (row) {
+
+            const rowText =
+                row.textContent.toLowerCase();
+
+            const matches =
+                rowText.includes(searchValue);
+
+            row.style.display =
+                matches ? "" : "none";
+
+            if (matches) {
+
+                visibleRows++;
+
+            }
+
+        });
+
+        noSearchResults.hidden =
+            visibleRows !== 0 || categoryRows.length === 0;
+
+    });
+
+</script>
 
 </body>
+
 </html>
+

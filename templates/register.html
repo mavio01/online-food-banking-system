@@ -1,0 +1,261 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Register</title>
+
+   <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+</head>
+
+<body class="login-page">
+
+<div class="login-wrapper">
+
+    <div class="login-brand">
+
+        <div class="brand-icon">🌱</div>
+
+        <h1>FoodBank Connect</h1>
+
+        <h2>Be Part of the Change.</h2>
+
+        <p>
+            Join our community to reduce food waste,
+            support families and make food accessible
+            to those who need it.
+        </p>
+
+        <div class="brand-features">
+
+            <p>✓ Donate Food Easily</p>
+
+            <p>✓ Request Food Assistance</p>
+
+            <p>✓ Track Your Activities</p>
+
+            <p>✓ Make a Positive Impact</p>
+
+        </div>
+
+        <div class="brand-footer">
+            FoodBank Connect © 2026
+        </div>
+
+    </div>
+
+    <div class="login-panel">
+
+        <div class="login-container">
+
+            <div class="login-icon">👤</div>
+
+            <h1>Create Account</h1>
+
+            <p>Join the FoodBank Connect community.</p>
+
+            {% if error %}
+
+                <div class="login-error" role="alert">
+                    {{ error }}
+                </div>
+
+            {% endif %}
+
+            <form action="/register" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label for="full_name">Full Name</label>
+
+                <input type="text"
+                       id="full_name"
+                       name="full_name"
+                       placeholder="Enter your full name"
+                       autocomplete="name"
+                       maxlength="100"
+                       required>
+
+                <label for="email">Email Address</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="Enter your email address"
+                       autocomplete="email"
+                       required>
+
+                <label for="phone">Phone Number</label>
+
+                <input type="tel"
+                       id="phone"
+                       name="phone"
+                       placeholder="Enter your phone number"
+                       autocomplete="tel">
+
+                <label for="address">Address</label>
+
+                <input type="text"
+                       id="address"
+                       name="address"
+                       placeholder="Enter your address">
+
+                <label for="role">Account Type</label>
+
+                <select id="role"
+                        name="role"
+                        required>
+
+                    <option value="">
+                        Select account type
+                    </option>
+
+                    <option value="Donor">
+                        Donor - Donate Food
+                    </option>
+
+                    <option value="Beneficiary">
+                        Beneficiary - Request Food
+                    </option>
+
+                </select>
+
+                <label for="password">Password</label>
+
+                <div class="password-wrapper">
+
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           placeholder="Minimum 8 characters"
+                           autocomplete="new-password"
+                           minlength="8"
+                           required>
+
+                    <button type="button"
+                            id="passwordToggle"
+                            class="password-toggle">
+
+                        Show
+
+                    </button>
+
+                </div>
+
+                <label for="confirm_password">
+                    Confirm Password
+                </label>
+
+                <input type="password"
+                       id="confirm_password"
+                       name="confirm_password"
+                       placeholder="Repeat your password"
+                       autocomplete="new-password"
+                       required>
+
+                <p id="passwordError"
+                   role="alert"
+                   style="color: #ef4444; font-size: 13px;">
+                </p>
+
+                <button type="submit" class="login-button">
+
+                    Create Account →
+
+                </button>
+
+            </form>
+
+            <p style="text-align: center; margin-top: 25px;">
+
+                Already have an account?
+
+                <a href="/login"
+                   style="color: #059669; font-weight: 600;">
+
+                    Sign In
+
+                </a>
+
+            </p>
+
+            <div class="login-footer">
+
+                Online Food Banking Management System
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const password = document.getElementById("password");
+
+    const confirmPassword =
+        document.getElementById("confirm_password");
+
+    const toggle =
+        document.getElementById("passwordToggle");
+
+    const passwordError =
+        document.getElementById("passwordError");
+
+
+    // Show and hide passwords
+
+    toggle.addEventListener("click", function () {
+
+        const hidden = password.type === "password";
+
+        password.type = hidden ? "text" : "password";
+
+        confirmPassword.type = hidden ? "text" : "password";
+
+        toggle.textContent = hidden ? "Hide" : "Show";
+
+    });
+
+
+    // Check matching passwords
+
+    function validatePasswords() {
+
+        if (password.value !== confirmPassword.value) {
+
+            passwordError.textContent =
+                "Passwords do not match.";
+
+            confirmPassword.setCustomValidity(
+                "Passwords do not match."
+            );
+
+        } else {
+
+            passwordError.textContent = "";
+
+            confirmPassword.setCustomValidity("");
+
+        }
+
+    }
+
+    password.addEventListener("input", validatePasswords);
+
+    confirmPassword.addEventListener(
+        "input", validatePasswords
+    );
+
+</script>
+
+</body>
+
+</html>
+

@@ -1,51 +1,1529 @@
+﻿
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Food Distributions</title>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FoodBank Connect | Distributions</title>
+
     <link rel="stylesheet"
-          href="/static/style.css">
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 25px;
+            align-items: start;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .distribution-table {
+            min-width: 950px;
+        }
+
+        .information-box {
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--background);
+            color: var(--muted);
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .detail-box {
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--background);
+            margin: 15px 0;
+        }
+
+        .detail-box h4 {
+            color: var(--primary);
+            margin-bottom: 12px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-row span {
+            color: var(--muted);
+        }
+
+        .detail-row strong {
+            text-align: right;
+            color: var(--text);
+        }
+
+        .message-success {
+            padding: 15px;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .message-error {
+            padding: 15px;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .warning-box {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 15px 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .status-distributed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 30px;
+            color: var(--muted);
+        }
+
+        .form-help {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 12px 0;
+        }
+
+        .quantity-limit {
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+
+        .quantity-button {
+            display: inline-block;
+            width: auto;
+            padding: 7px 12px;
+            font-size: 12px;
+            margin: 5px 0 15px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .history-note {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 1200px) {
+
+            .management-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media (max-width: 700px) {
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-<h1>Food Distribution</h1>
 
-<a href="/dashboard">Back to Dashboard</a>
+<!-- ===================================== -->
+<!-- SIDEBAR -->
+<!-- ===================================== -->
 
-<form action="/distributions/add" method="POST">
+<nav>
 
-    <label>Request ID</label>
-    <input type="number" name="request_id" required>
+    <a href="/dashboard">
+        📊 Dashboard
+    </a>
 
-    <label>Inventory ID</label>
-    <input type="number" name="inventory_id" required>
+    {% if session.get('role') == 'Admin' %}
 
-    <label>Quantity to Distribute</label>
-    <input type="number"
-           name="distributed_quantity"
-           min="0.01" step="0.01" required>
+        <a href="/users">
+            👥 Users
+        </a>
 
-    <button type="submit">Distribute Food</button>
+    {% endif %}
 
-</form>
+    <a href="/food-banks">
+        🏢 Food Banks
+    </a>
 
-<table>
-    <tr>
-        <th>Distribution ID</th>
-        <th>Request ID</th>
-        <th>Quantity</th>
-        <th>Date</th>
-    </tr>
+    <a href="/categories">
+        🗂️ Food Categories
+    </a>
 
-    {% for item in distributions %}
-    <tr>
-        <td>{{ item.distribution_id }}</td>
-        <td>{{ item.request_id }}</td>
-        <td>{{ item.distributed_quantity }}</td>
-        <td>{{ item.distribution_date }}</td>
-    </tr>
+    <a href="/donations">
+        🎁 Donations
+    </a>
+
+    <a href="/inventory">
+        📦 Inventory
+    </a>
+
+    <a href="/requests">
+        📋 Food Requests
+    </a>
+
+    <a href="/distributions" class="active">
+        🚚 Distributions
+    </a>
+
+    <a href="/reports">
+        📈 Reports
+    </a>
+
+    <form action="/logout" method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit">
+            🚪 Sign Out
+        </button>
+
+    </form>
+
+</nav>
+
+
+<!-- ===================================== -->
+<!-- PAGE HEADER -->
+<!-- ===================================== -->
+
+<header class="dashboard-header">
+
+    <h1>Food Distribution Management</h1>
+
+    <button type="button" id="themeToggle">
+        🌙 Dark Mode
+    </button>
+
+</header>
+
+
+<!-- ===================================== -->
+<!-- WELCOME SECTION -->
+<!-- ===================================== -->
+
+<section class="welcome-section">
+
+    <h2>Distribute Food to Beneficiaries</h2>
+
+    <p>
+        Fulfill approved food requests, monitor
+        available inventory and maintain accurate
+        food distribution records across all
+        registered food banks.
+    </p>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- FLASH MESSAGES -->
+<!-- ===================================== -->
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+
+    {% for message_type, message in messages %}
+
+        <div class="message-{{ message_type }}"
+             role="status">
+
+            {{ message }}
+
+        </div>
+
     {% endfor %}
-</table>
+
+{% endwith %}
+
+
+<!-- ===================================== -->
+<!-- DISTRIBUTION STATISTICS -->
+<!-- ===================================== -->
+
+<section class="cards">
+
+    <div class="stat-card">
+
+        <h3>🚚 Total Distributions</h3>
+
+        <p>{{ total_distributions }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>⚖️ Total Food Distributed</h3>
+
+        <p>{{ total_distributed }} kg</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>👥 Beneficiaries Served</h3>
+
+        <p>{{ beneficiaries_served }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>📋 Approved Requests</h3>
+
+        <p>{{ approved_requests | length }}</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>📦 Distributable Food</h3>
+
+        <p>{{ total_available }} kg</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <h3>📅 Today's Distributions</h3>
+
+        <p>{{ today_distributions }}</p>
+
+    </div>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- DISTRIBUTION INFORMATION -->
+<!-- ===================================== -->
+
+<div class="information-box">
+
+    <strong>Automatic Distribution Management</strong>
+
+    <p>
+
+        Only approved food requests can receive food.
+
+        The selected inventory must belong to the
+        same food bank as the food request.
+
+        Expired food and unavailable stock cannot
+        be distributed.
+
+        After a distribution is recorded, the
+        database automatically deducts the quantity
+        from inventory and updates the request
+        status when it is fully fulfilled.
+
+    </p>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- MANAGEMENT SECTION -->
+<!-- ===================================== -->
+
+<div class="management-grid">
+
+
+    <!-- ===================================== -->
+    <!-- DISTRIBUTION FORM -->
+    <!-- ===================================== -->
+
+    <section class="chart-card">
+
+        <h2>➕ New Food Distribution</h2>
+
+        <p class="form-help">
+
+            Select an approved request and choose
+            available food from its assigned food bank.
+
+        </p>
+
+
+        {% if not approved_requests %}
+
+            <div class="warning-box">
+
+                No approved food requests are currently
+                available for distribution.
+
+                Approve a food request first.
+
+            </div>
+
+            <a href="{{ url_for('requests') }}"
+               class="btn">
+
+                Manage Food Requests
+
+            </a>
+
+        {% endif %}
+
+
+        <form action="{{ url_for('add_distribution') }}"
+
+              method="POST"
+
+              id="distributionForm">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+
+            <!-- APPROVED REQUEST -->
+
+            <label for="request_id">
+
+                Select Approved Request *
+
+            </label>
+
+            <select name="request_id"
+
+                    id="request_id"
+
+                    required
+
+                    {% if not approved_requests %}
+                        disabled
+                    {% endif %}>
+
+                <option value="">
+
+                    Choose an approved request
+
+                </option>
+
+
+                {% for item in approved_requests %}
+
+                    <option
+
+                        value="{{ item.request_id }}"
+
+                        data-bank="{{ item.bank_id }}"
+
+                        data-bank-name="{{ item.bank_name }}"
+
+                        data-beneficiary="{{ item.beneficiary_name }}"
+
+                        data-requested="{{ item.requested_quantity }}"
+
+                        data-distributed="{{ item.distributed_quantity }}"
+
+                        data-remaining="{{ item.remaining_quantity }}"
+
+                        {% if selected_request_id == item.request_id %}
+                            selected
+                        {% endif %}>
+
+                        #{{ item.request_id }} -
+                        {{ item.beneficiary_name }} -
+                        {{ item.remaining_quantity }} kg remaining
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <!-- REQUEST DETAILS -->
+
+            <div class="detail-box"
+
+                 id="requestDetails"
+
+                 hidden>
+
+                <h4>📋 Request Information</h4>
+
+                <div class="detail-row">
+
+                    <span>Beneficiary</span>
+
+                    <strong id="requestBeneficiary">-</strong>
+
+                </div>
+
+
+                <div class="detail-row">
+
+                    <span>Food Bank</span>
+
+                    <strong id="requestBank">-</strong>
+
+                </div>
+
+
+                <div class="detail-row">
+
+                    <span>Requested Quantity</span>
+
+                    <strong id="requestQuantity">-</strong>
+
+                </div>
+
+
+                <div class="detail-row">
+
+                    <span>Already Distributed</span>
+
+                    <strong id="requestDistributed">-</strong>
+
+                </div>
+
+
+                <div class="detail-row">
+
+                    <span>Remaining Quantity</span>
+
+                    <strong id="requestRemaining">-</strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- INVENTORY SELECTION -->
+
+            <label for="inventory_id">
+
+                Select Available Food *
+
+            </label>
+
+            <select name="inventory_id"
+
+                    id="inventory_id"
+
+                    required
+
+                    disabled>
+
+                <option value="">
+
+                    Select a food request first
+
+                </option>
+
+            </select>
+
+
+            <!-- NO STOCK WARNING -->
+
+            <div class="warning-box"
+
+                 id="noStockWarning"
+
+                 hidden>
+
+                No eligible food inventory is available
+                at this food bank.
+
+                Check the inventory or accept a new
+                food donation before continuing.
+
+            </div>
+
+
+            <!-- INVENTORY DETAILS -->
+
+            <div class="detail-box"
+
+                 id="inventoryDetails"
+
+                 hidden>
+
+                <h4>📦 Inventory Information</h4>
+
+                <div class="detail-row">
+
+                    <span>Food Name</span>
+
+                    <strong id="inventoryFood">-</strong>
+
+                </div>
+
+
+                <div class="detail-row">
+
+                    <span>Category</span>
+
+                    <strong id="inventoryCategory">-</strong>
+
+                </div>
+
+
+                <div class="detail-row">
+
+                    <span>Available Stock</span>
+
+                    <strong id="inventoryAvailable">-</strong>
+
+                </div>
+
+
+                <div class="detail-row">
+
+                    <span>Expiry Date</span>
+
+                    <strong id="inventoryExpiry">-</strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- DISTRIBUTION QUANTITY -->
+
+            <label for="distributed_quantity">
+
+                Quantity to Distribute (kg) *
+
+            </label>
+
+            <input type="number"
+
+                   name="distributed_quantity"
+
+                   id="distributed_quantity"
+
+                   min="0.01"
+
+                   step="0.01"
+
+                   placeholder="Enter quantity"
+
+                   required
+
+                   disabled>
+
+
+            <p class="quantity-limit"
+
+               id="quantityLimit"
+
+               hidden>
+
+            </p>
+
+
+            <button type="button"
+
+                    class="quantity-button"
+
+                    id="useMaximum"
+
+                    disabled>
+
+                Use Maximum Quantity
+
+            </button>
+
+
+            <!-- RESPONSIBLE EMPLOYEE -->
+
+            <label>Processed By</label>
+
+            <input type="text"
+
+                   value="{{ session.get('full_name') }}"
+
+                   readonly>
+
+
+            <p class="form-help">
+
+                The distribution will be recorded
+                under your current account.
+
+            </p>
+
+
+            <button type="submit"
+
+                    id="submitDistribution"
+
+                    disabled>
+
+                🚚 Confirm Distribution
+
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- ===================================== -->
+    <!-- DISTRIBUTION HISTORY -->
+    <!-- ===================================== -->
+
+    <section class="chart-card">
+
+        <h2>Distribution History</h2>
+
+        <p>
+
+            View and monitor completed food
+            distribution transactions.
+
+        </p>
+
+
+        <!-- SEARCH AND FILTERS -->
+
+        <div class="filter-grid">
+
+            <input type="search"
+
+                   id="distributionSearch"
+
+                   placeholder="Search distributions..."
+
+                   aria-label="Search distributions">
+
+
+            <select id="bankFilter"
+
+                    aria-label="Filter by food bank">
+
+                <option value="">
+
+                    All Food Banks
+
+                </option>
+
+                {% for bank in banks %}
+
+                    <option value="{{ bank.bank_id }}">
+
+                        {{ bank.bank_name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <input type="date"
+
+                   id="dateFilter"
+
+                   aria-label="Filter by distribution date">
+
+        </div>
+
+
+        <p id="recordCount">
+
+            Showing {{ distributions | length }}
+            distribution records
+
+        </p>
+
+
+        <!-- DISTRIBUTION TABLE -->
+
+        <div class="table-container">
+
+            <table class="distribution-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Distribution ID</th>
+
+                        <th>Request ID</th>
+
+                        <th>Beneficiary</th>
+
+                        <th>Food Name</th>
+
+                        <th>Food Bank</th>
+
+                        <th>Quantity</th>
+
+                        <th>Processed By</th>
+
+                        <th>Date</th>
+
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for item in distributions %}
+
+                    <tr class="distribution-row"
+
+                        data-bank="{{ item.bank_id }}"
+
+                        data-date="{{ item.distribution_date }}">
+
+
+                        <td>
+
+                            #{{ item.distribution_id }}
+
+                        </td>
+
+
+                        <td>
+
+                            #{{ item.request_id }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ item.beneficiary_name }}
+
+                        </td>
+
+
+                        <td>
+
+                            <strong>
+
+                                {{ item.food_name }}
+
+                            </strong>
+
+                        </td>
+
+
+                        <td>
+
+                            {{ item.bank_name }}
+
+                        </td>
+
+
+                        <td>
+
+                            <strong>
+
+                                {{ item.distributed_quantity }} kg
+
+                            </strong>
+
+                        </td>
+
+
+                        <td>
+
+                            {{ item.employee_name }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ item.distribution_date }}
+
+                        </td>
+
+
+                        <td>
+
+                            <span class="status-badge
+                                         status-distributed">
+
+                                ✓ Distributed
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="9"
+
+                            class="empty-message">
+
+                            No distribution records available.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+
+                    <tr id="noSearchResults" hidden>
+
+                        <td colspan="9"
+
+                            class="empty-message">
+
+                            No matching distributions found.
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <p class="history-note">
+
+            🔒 Completed distribution records are
+            protected against direct editing and
+            deletion to maintain accurate inventory
+            quantities and transaction history.
+
+        </p>
+
+    </section>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- FOOTER -->
+<!-- ===================================== -->
+
+<footer>
+
+    FoodBank Connect © 2026 |
+    Online Food Banking Management System
+
+</footer>
+
+
+<!-- ===================================== -->
+<!-- DARK MODE -->
+<!-- ===================================== -->
+
+<script src="{{ url_for('static', filename='script.js') }}">
+</script>
+
+
+<!-- ===================================== -->
+<!-- AVAILABLE INVENTORY DATA -->
+<!-- ===================================== -->
+
+<script id="inventoryData" type="application/json">
+
+    {{ available_inventory | tojson }}
+
+</script>
+
+
+<!-- ===================================== -->
+<!-- DISTRIBUTION FORM FUNCTIONALITY -->
+<!-- ===================================== -->
+
+<script>
+
+    const inventoryData = JSON.parse(
+        document.getElementById("inventoryData").textContent
+    );
+
+    const requestSelect =
+        document.getElementById("request_id");
+
+    const inventorySelect =
+        document.getElementById("inventory_id");
+
+    const quantityInput =
+        document.getElementById("distributed_quantity");
+
+    const requestDetails =
+        document.getElementById("requestDetails");
+
+    const inventoryDetails =
+        document.getElementById("inventoryDetails");
+
+    const noStockWarning =
+        document.getElementById("noStockWarning");
+
+    const quantityLimit =
+        document.getElementById("quantityLimit");
+
+    const useMaximum =
+        document.getElementById("useMaximum");
+
+    const submitButton =
+        document.getElementById("submitDistribution");
+
+    const distributionForm =
+        document.getElementById("distributionForm");
+
+    let maximumQuantity = 0;
+
+
+    function resetInventoryDetails() {
+
+        inventoryDetails.hidden = true;
+
+        quantityLimit.hidden = true;
+
+        quantityInput.value = "";
+
+        quantityInput.disabled = true;
+
+        quantityInput.removeAttribute("max");
+
+        useMaximum.disabled = true;
+
+        submitButton.disabled = true;
+
+        maximumQuantity = 0;
+
+    }
+
+
+    function updateRequestDetails() {
+
+        const selectedRequest =
+            requestSelect.options[
+                requestSelect.selectedIndex
+            ];
+
+        inventorySelect.innerHTML = "";
+
+        inventorySelect.disabled = true;
+
+        noStockWarning.hidden = true;
+
+        resetInventoryDetails();
+
+
+        const defaultOption =
+            document.createElement("option");
+
+        defaultOption.value = "";
+
+        defaultOption.textContent =
+            "Choose available food";
+
+        inventorySelect.appendChild(defaultOption);
+
+
+        if (!selectedRequest ||
+            !selectedRequest.value) {
+
+            requestDetails.hidden = true;
+
+            defaultOption.textContent =
+                "Select a food request first";
+
+            return;
+
+        }
+
+
+        requestDetails.hidden = false;
+
+
+        document.getElementById(
+            "requestBeneficiary"
+        ).textContent =
+            selectedRequest.dataset.beneficiary;
+
+
+        document.getElementById(
+            "requestBank"
+        ).textContent =
+            selectedRequest.dataset.bankName;
+
+
+        document.getElementById(
+            "requestQuantity"
+        ).textContent =
+            selectedRequest.dataset.requested + " kg";
+
+
+        document.getElementById(
+            "requestDistributed"
+        ).textContent =
+            selectedRequest.dataset.distributed + " kg";
+
+
+        document.getElementById(
+            "requestRemaining"
+        ).textContent =
+            selectedRequest.dataset.remaining + " kg";
+
+
+        const selectedBank =
+            selectedRequest.dataset.bank;
+
+
+        const matchingInventory =
+            inventoryData.filter(function (item) {
+
+                return String(item.bank_id) ===
+                       String(selectedBank) &&
+
+                       Number(item.available_quantity) > 0;
+
+            });
+
+
+        if (matchingInventory.length === 0) {
+
+            noStockWarning.hidden = false;
+
+            defaultOption.textContent =
+                "No available food";
+
+            return;
+
+        }
+
+
+        matchingInventory.sort(function (a, b) {
+
+            return String(a.expiry_date).localeCompare(
+                String(b.expiry_date)
+            );
+
+        });
+
+
+        matchingInventory.forEach(function (item) {
+
+            const option =
+                document.createElement("option");
+
+            option.value = item.inventory_id;
+
+            option.textContent =
+                "#" + item.inventory_id +
+                " - " + item.food_name +
+                " (" + item.available_quantity +
+                " kg available, expires " +
+                item.expiry_date + ")";
+
+            inventorySelect.appendChild(option);
+
+        });
+
+
+        inventorySelect.disabled = false;
+
+    }
+
+
+    function updateInventoryDetails() {
+
+        resetInventoryDetails();
+
+
+        if (!inventorySelect.value ||
+            !requestSelect.value) {
+
+            return;
+
+        }
+
+
+        const selectedInventory =
+            inventoryData.find(function (item) {
+
+                return String(item.inventory_id) ===
+                       String(inventorySelect.value);
+
+            });
+
+
+        if (!selectedInventory) {
+
+            return;
+
+        }
+
+
+        const selectedRequest =
+            requestSelect.options[
+                requestSelect.selectedIndex
+            ];
+
+
+        if (String(selectedInventory.bank_id) !==
+            String(selectedRequest.dataset.bank)) {
+
+            return;
+
+        }
+
+
+        inventoryDetails.hidden = false;
+
+
+        document.getElementById(
+            "inventoryFood"
+        ).textContent =
+            selectedInventory.food_name;
+
+
+        document.getElementById(
+            "inventoryCategory"
+        ).textContent =
+            selectedInventory.category_name;
+
+
+        document.getElementById(
+            "inventoryAvailable"
+        ).textContent =
+            selectedInventory.available_quantity + " kg";
+
+
+        document.getElementById(
+            "inventoryExpiry"
+        ).textContent =
+            selectedInventory.expiry_date;
+
+
+        const availableQuantity =
+            Number(selectedInventory.available_quantity);
+
+        const remainingQuantity =
+            Number(selectedRequest.dataset.remaining);
+
+
+        maximumQuantity = Math.min(
+            availableQuantity,
+            remainingQuantity
+        );
+
+
+        if (!Number.isFinite(maximumQuantity) ||
+            maximumQuantity <= 0) {
+
+            return;
+
+        }
+
+
+        quantityInput.disabled = false;
+
+        quantityInput.max =
+            maximumQuantity.toFixed(2);
+
+        quantityLimit.hidden = false;
+
+        quantityLimit.textContent =
+            "Maximum distribution: " +
+            maximumQuantity.toFixed(2) + " kg";
+
+        useMaximum.disabled = false;
+
+    }
+
+
+    function validateQuantity() {
+
+        const quantity =
+            Number(quantityInput.value);
+
+
+        submitButton.disabled =
+
+            !requestSelect.value ||
+
+            !inventorySelect.value ||
+
+            !Number.isFinite(quantity) ||
+
+            quantity < 0.01 ||
+
+            quantity > maximumQuantity ||
+
+            !quantityInput.checkValidity();
+
+    }
+
+
+    requestSelect.addEventListener(
+        "change",
+        updateRequestDetails
+    );
+
+
+    inventorySelect.addEventListener(
+        "change",
+        updateInventoryDetails
+    );
+
+
+    quantityInput.addEventListener(
+        "input",
+        validateQuantity
+    );
+
+
+    useMaximum.addEventListener(
+        "click",
+        function () {
+
+            quantityInput.value =
+                maximumQuantity.toFixed(2);
+
+            validateQuantity();
+
+        }
+    );
+
+
+    distributionForm.addEventListener(
+        "submit",
+        function (event) {
+
+            validateQuantity();
+
+            if (submitButton.disabled) {
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+
+            const confirmed = confirm(
+
+                "Confirm distribution of " +
+
+                quantityInput.value +
+
+                " kg of food? Inventory will be " +
+
+                "updated automatically."
+
+            );
+
+
+            if (!confirmed) {
+
+                event.preventDefault();
+
+            } else {
+
+                submitButton.disabled = true;
+
+                submitButton.textContent =
+                    "Processing Distribution...";
+
+            }
+
+        }
+    );
+
+
+    // Load a preselected request when arriving
+    // from the Food Requests page.
+
+    updateRequestDetails();
+
+</script>
+
+
+<!-- ===================================== -->
+<!-- DISTRIBUTION HISTORY FILTERS -->
+<!-- ===================================== -->
+
+<script>
+
+    const distributionSearch =
+        document.getElementById("distributionSearch");
+
+    const bankFilter =
+        document.getElementById("bankFilter");
+
+    const dateFilter =
+        document.getElementById("dateFilter");
+
+    const distributionRows =
+        document.querySelectorAll(".distribution-row");
+
+    const noSearchResults =
+        document.getElementById("noSearchResults");
+
+    const recordCount =
+        document.getElementById("recordCount");
+
+
+    function filterDistributions() {
+
+        const searchValue =
+            distributionSearch.value.trim().toLowerCase();
+
+        const selectedBank =
+            bankFilter.value;
+
+        const selectedDate =
+            dateFilter.value;
+
+        let visibleRows = 0;
+
+
+        distributionRows.forEach(function (row) {
+
+            const rowText =
+                row.textContent.toLowerCase();
+
+
+            const matchesSearch =
+                rowText.includes(searchValue);
+
+
+            const matchesBank =
+                selectedBank === "" ||
+                row.dataset.bank === selectedBank;
+
+
+            const matchesDate =
+                selectedDate === "" ||
+                row.dataset.date === selectedDate;
+
+
+            const visible =
+                matchesSearch &&
+                matchesBank &&
+                matchesDate;
+
+
+            row.style.display =
+                visible ? "" : "none";
+
+
+            if (visible) {
+
+                visibleRows++;
+
+            }
+
+        });
+
+
+        recordCount.textContent =
+
+            "Showing " + visibleRows +
+
+            " of " + distributionRows.length +
+
+            " distribution records";
+
+
+        noSearchResults.hidden =
+
+            visibleRows !== 0 ||
+
+            distributionRows.length === 0;
+
+    }
+
+
+    distributionSearch.addEventListener(
+        "input",
+        filterDistributions
+    );
+
+
+    bankFilter.addEventListener(
+        "change",
+        filterDistributions
+    );
+
+
+    dateFilter.addEventListener(
+        "change",
+        filterDistributions
+    );
+
+</script>
 
 </body>
+
 </html>
+
