@@ -286,7 +286,6 @@ https://online-food-banking-system.onrender.com
 ## Project Members
 
 | Name and Surname | Student Number | Contribution |
-|---|---|---|
 |Oluwatosin V Ogunmola | 20160601 | Database and testing |
 |Oluwatomisin Isaiah Oyedele | 22204473 | ERD and DDL |
 |Winner Dawodu | 22218556  | Report and Procedures  |
