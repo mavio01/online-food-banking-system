@@ -10,7 +10,39 @@
 
     <title>FoodBank Connect | Login</title>
 
- <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}?v=3">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='login.css') }}?v=3">
+
+    <style>
+        .register-section {
+            text-align: center;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #d1d5db;
+        }
+
+        .register-section p {
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .register-link {
+            display: block;
+            padding: 12px;
+            border: 2px solid #16a34a;
+            border-radius: 10px;
+            color: #16a34a;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .register-link:hover {
+            background: #16a34a;
+            color: white;
+        }
+    </style>
+
 </head>
 
 <body class="login-page">
@@ -67,7 +99,10 @@
             {% endif %}
 
             <form action="/login" method="POST">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
 
                 <label for="email">Email Address</label>
 
@@ -108,6 +143,16 @@
 
             </form>
 
+            <div class="register-section">
+
+                <p>Don't have an account?</p>
+
+                <a href="/register" class="register-link">
+                    Create an Account →
+                </a>
+
+            </div>
+
             <div class="login-security">
 
                 🔒 Secure account access
@@ -147,4 +192,3 @@
 
 </body>
 </html>
-
