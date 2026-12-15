@@ -234,7 +234,7 @@ These tests verify functional behavior and page-level access permissions.
 
 ## Local Installation
 
-### 1. Clone the repository
+### 1. Cloned repository
 
     git clone https://github.com/mavio01/online-food-banking-system.git
 
@@ -246,7 +246,7 @@ These tests verify functional behavior and page-level access permissions.
 
     pip install -r requirements.txt
 
-### 4. Configure the database
+### 4. To configure the database, this is the procedure
 
 Create a PostgreSQL database and execute the SQL files in the database directory.
 
@@ -258,11 +258,11 @@ Only execute sample data scripts on a fresh development database.
 
 Create a .env file containing:
 
-    DATABASE_URL=your_database_connection_url
-    SECRET_KEY=your_generated_secret_key
-    COOKIE_SECURE=false
+    DATABASE_URL= CONFIDENCIAL *****
+    SECRET_KEY= CONFIDENCIAL ******
+    COOKIE_SECURE= false
 
-Never upload actual credentials or the .env file to GitHub.
+    Actual credentials are not uploaded here or the .env file in GitHub.
 
 ### 6. Run the application
 
@@ -286,10 +286,11 @@ https://online-food-banking-system.onrender.com
 ## Project Members
 
 | Name and Surname | Student Number | Contribution |
-|Oluwatosin V Ogunmola | 20160601 | Database and testing |
-|Oluwatomisin Isaiah Oyedele | 22204473 | ERD and DDL |
-|Winner Dawodu | 22218556  | Report and Procedures  |
-| Member 4 | Pending | Pending |
+|Oluwatosin V Ogunmola | 20160601 | Database, testing and Procedures  |
+|Oluwatomisin Isaiah Oyedele | 22204473 | ERD |
+|Yazen Alhuri| 22105195  | DDL |
+|Winner Dawodu | 22218556  | Report |
+
 
 ## Project Status
 
